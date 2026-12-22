@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "app",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-27",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "packlist-data",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+    }
+  ],
+  "vars": {},
+  "rules": [
+    {
+      "type": "Data",
+      "globs": [
+        "**/public/*.png"
+      ],
+      "fallthrough": true
+    },
+    {
+      "type": "Text",
+      "globs": [
+        "**/public/index.html",
+        "**/public/sync.js",
+        "**/public/outfit-sheet.js"
+      ],
+      "fallthrough": true
+    }
+  ]
+}

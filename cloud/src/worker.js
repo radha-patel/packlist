@@ -1,0 +1,48 @@
+import html from '../public/index.html';
+import syncScript from '../public/sync.js';
+import outfitSheetScript from '../public/outfit-sheet.js';
+import appleTouchIcon from '../public/apple-touch-icon.png';
+import packwellIcon from '../public/packwell-512.png';
+import {authenticate,handleState} from './service.js';
+const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
+
+const manifest = JSON.stringify({
+  id: '/',
+  name: 'Packwell',
+  short_name: 'Packwell',
+  start_url: '/',
+  scope: '/',
+  display: 'standalone',
+  background_color: '#fffefa',
+  theme_color: '#16372d',
+  icons: [{src: '/packwell-512.png', sizes: '512x512', type: 'image/png'}],
+});
+
+const assets = new Map([
+  ['/', [html, 'text/html; charset=utf-8']],
+  ['/index.html', [html, 'text/html; charset=utf-8']],
+  ['/sync.js', [syncScript, 'text/javascript; charset=utf-8']],
+  ['/outfit-sheet.js', [outfitSheetScript, 'text/javascript; charset=utf-8']],
+  ['/manifest.webmanifest', [manifest, 'application/manifest+json']],
+  ['/apple-touch-icon.png', [appleTouchIcon, 'image/png']],
+  ['/packwell-512.png', [packwellIcon, 'image/png']],
+]);
+
+export default {
+  async fetch(request, env) {
+    try {
+      const path=new URL(request.url).pathname;
+      if(path==='/health')return json({ok:true});
+      const owner=await authenticate(request,env);
+      if(!owner)return json({error:'Sign-in required or Access is not configured'},401);
+      if(path==='/api/state')return await handleState(request,env,owner);
+      if(path.startsWith('/api/'))return json({error:'Not found'},404);
+      if(request.method!=='GET'&&request.method!=='HEAD')return json({error:'Method not allowed'},405);
+      const asset = assets.get(path);
+      if (!asset) return json({error:'Not found'},404);
+      const [body, contentType] = asset;
+      const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Content-Security-Policy':"frame-ancestors 'none'",'Content-Type':contentType};
+      return new Response(request.method === 'HEAD' ? null : body, {headers});
+    }catch{return json({error:'Service unavailable; your local changes are preserved'},503);}
+  }
+};
