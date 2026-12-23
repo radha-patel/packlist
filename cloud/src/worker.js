@@ -1,6 +1,8 @@
 import html from '../public/index.html';
 import syncScript from '../public/sync.js';
 import outfitSheetScript from '../public/outfit-sheet.js';
+import clayScript from '../public/clay-ui.js';
+import clayStyles from '../public/clay.css';
 import appleTouchIcon from '../public/apple-touch-icon.png';
 import packwellIcon from '../public/packwell-512.png';
 import {authenticate,handleState} from './service.js';
@@ -13,8 +15,8 @@ const manifest = JSON.stringify({
   start_url: '/',
   scope: '/',
   display: 'standalone',
-  background_color: '#fffefa',
-  theme_color: '#16372d',
+  background_color: '#fcf8f2',
+  theme_color: '#fcf8f2',
   icons: [{src: '/packwell-512.png', sizes: '512x512', type: 'image/png'}],
 });
 
@@ -23,6 +25,8 @@ const assets = new Map([
   ['/index.html', [html, 'text/html; charset=utf-8']],
   ['/sync.js', [syncScript, 'text/javascript; charset=utf-8']],
   ['/outfit-sheet.js', [outfitSheetScript, 'text/javascript; charset=utf-8']],
+  ['/clay-ui.js', [clayScript, 'text/javascript; charset=utf-8']],
+  ['/clay.css', [clayStyles, 'text/css; charset=utf-8']],
   ['/manifest.webmanifest', [manifest, 'application/manifest+json']],
   ['/apple-touch-icon.png', [appleTouchIcon, 'image/png']],
   ['/packwell-512.png', [packwellIcon, 'image/png']],
