@@ -14,7 +14,7 @@ globalThis.packwellOutfitSheet = function makeOutfitSheet(React, model) {
   }
 
   function saveDailyOutfit(state, outfitId, draft) {
-    const outfit = state.outfits.find(entry => entry.id === outfitId && entry.date);
+    const outfit = state.outfits.find(entry => entry.id === outfitId);
     if (!outfit || !draft.length) return state;
     const original = fitsFor(outfit);
     if (draft.length === original.length && draft.every((fit, index) => (
@@ -86,6 +86,7 @@ globalThis.packwellOutfitSheet = function makeOutfitSheet(React, model) {
     const closing = useRef(null);
     const titleId = useId();
     const title = model.outfitLabel(outfit);
+    const canAddFit = Boolean(outfit.date || outfit.id === 'required-pjs' || outfit.id === 'required-athletic');
 
     useEffect(() => {
       const element = dialog.current;
@@ -218,12 +219,13 @@ globalThis.packwellOutfitSheet = function makeOutfitSheet(React, model) {
       },
     },
     h('header', { className: 'daily-outfit-sheet-header' },
+      h('button', { type: 'button', className: 'daily-outfit-text-button', onClick: () => closeSheet(onCancel) }, 'Cancel'),
       h('h2', { ref: heading, tabIndex: -1, id: titleId }, title),
-      h('button', { type: 'button', className: 'daily-outfit-text-button', onClick: () => closeSheet(onCancel) }, 'Cancel')),
+      h('button', { type: 'button', className: 'daily-outfit-text-button daily-outfit-save', 'aria-label': 'Save outfit', onClick: () => closeSheet(() => onSave(fits)) }, 'Save')),
     h('div', { className: 'daily-outfit-sheet-body' },
       fits.map((fit, index) => h('section', { className: 'daily-outfit-fit', key: fit.id },
         h('div', { className: 'daily-outfit-fit-heading' },
-          h('h3', null, fits.length > 1 ? 'Fit ' + (index + 1) : 'Outfit'),
+          h('h3', null, 'Fit ' + (index + 1)),
           fits.length > 1 && h('button', {
             type: 'button',
             className: 'daily-outfit-text-button',
@@ -241,8 +243,14 @@ globalThis.packwellOutfitSheet = function makeOutfitSheet(React, model) {
           const id = fieldId(fit.id, field);
           const expanded = picker?.fitId === fit.id && picker.field === field;
           return h('div', { key: field },
-            h('div', { className: 'daily-outfit-field-heading' },
-              h('label', { htmlFor: id }, fieldLabel[field]),
+            h('label', { htmlFor: id }, fieldLabel[field]),
+            h('textarea', {
+              id,
+              rows: 1,
+              value: fit[field],
+              placeholder: 'Add ' + field,
+              onChange: event => updateFit(fit.id, field, event.target.value),
+            }),
               h('button', {
                 id: id + '-reuse',
                 type: 'button',
@@ -250,19 +258,10 @@ globalThis.packwellOutfitSheet = function makeOutfitSheet(React, model) {
                 'aria-label': 'Reuse a ' + field + ' for fit ' + (index + 1),
                 'aria-expanded': expanded,
                 onClick: () => expanded ? closePicker() : setPicker({ fitId: fit.id, field, search: '' }),
-              }, 'Reuse')),
-            h('textarea', {
-              id,
-              rows: 2,
-              value: fit[field],
-              placeholder: 'Add ' + field,
-              onChange: event => updateFit(fit.id, field, event.target.value),
-            }));
+              }, 'Reuse'));
         })),
-        picker?.fitId === fit.id && renderPicker()))),
-    h('footer', { className: 'daily-outfit-sheet-footer' },
-      h('button', { type: 'button', className: 'daily-outfit-button', onClick: addFit }, '+ Add fit'),
-      h('button', { type: 'button', className: 'daily-outfit-button daily-outfit-save', onClick: () => closeSheet(() => onSave(fits)) }, 'Save outfit')));
+        picker?.fitId === fit.id && renderPicker())),
+      canAddFit && h('button', { type: 'button', className: 'daily-outfit-button daily-outfit-add', onClick: addFit }, '+ Add fit')));
   }
 
   return { DailyOutfitCard, DailyOutfitSheet, saveDailyOutfit };

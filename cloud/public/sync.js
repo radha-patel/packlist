@@ -5,11 +5,11 @@
   if(!meta||!Number.isSafeInteger(meta.revision)||meta.revision<0)meta={revision:0,pending:!!localStorage.getItem(KEY)};
   let initialized=false, loading, sending=false, timer, conflict=false;
   const bar=document.createElement('div');
-  bar.style='position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:2147483646;background:#16372d;color:white;border-radius:16px;padding:8px 12px;font:12px system-ui;display:flex;gap:8px;align-items:center;max-width:90vw;box-shadow:0 2px 8px #0003';
+  bar.style='position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:2147483646;background:#a6442b;color:white;border-radius:10px;padding:8px 12px;font:12px system-ui;display:flex;gap:8px;align-items:center;max-width:90vw;box-shadow:0 2px 8px #38292122';
   const label=document.createElement('span'),button=document.createElement('button');
   button.textContent='Retry';button.style='border:0;border-radius:8px;padding:5px 8px;font:inherit';button.hidden=true;
   bar.append(label,button);document.addEventListener('DOMContentLoaded',()=>document.body.append(bar));
-  const status=(text,retry=false)=>{label.textContent=text;button.hidden=!retry;};
+  const status=(text,retry=false)=>{label.textContent=text;button.hidden=!retry;bar.className='packwell-sync'+(['Cloud sync connected','Saved to cloud'].includes(text)?' packwell-sync-quiet':'');};
   const persist=()=>localStorage.setItem(META,JSON.stringify(meta));
   async function api(method='GET',body) {
     const response=await fetch('/api/state',{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(15000)});
