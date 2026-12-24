@@ -179,5 +179,12 @@ const sectionIcons=[
    const index = categories.findIndex(label => normalize(label) === normalize(name).replace(/ gear$/, ""))
    return sectionIcons[index < 0 ? categories.length - 1 : index]
  }
- return {item, category, sceneFor}
+ const mountains = uri(`<svg viewBox="0 0 112 80">
+   <rect width="112" height="80" fill="#c3c8c4"/>
+   <path fill="#a7aba2" d="M0 43L24 27L38 39L64 18L98 43L112 33V80H0Z"/>
+   <path fill="#fcf1df" d="M0 43L24 27L38 39L25 32L21 39L16 36ZM35 42L64 18L62 36L55 33L51 39L47 37Z"/>
+   <path fill="#828e80" d="M0 37L19 43L36 52L59 45L82 32L102 42L112 39V80H0Z"/>
+   <path fill="#647360" d="M0 40L19 58L23 51L37 66L60 55L79 62L112 56V80H0Z"/>
+ </svg>`)
+ return {item, category, sceneFor, mountains}
 })()

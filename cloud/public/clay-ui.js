@@ -10,7 +10,9 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
   function dateRange(dates) {
     if (!dates) return 'Choose your trip dates';
     const first = fullDate.format(dateValue(dates.start));
-    return dates.start === dates.end ? first : first + ' – ' + fullDate.format(dateValue(dates.end));
+    if (dates.start === dates.end) return first;
+    const sameYear = dates.start.slice(0, 4) === dates.end.slice(0, 4);
+    return (sameYear ? shortDate.format(dateValue(dates.start)) : first) + ' – ' + fullDate.format(dateValue(dates.end));
   }
   const plannedFits = outfit => [outfit, ...(outfit.extraFits ?? [])].filter(fit => fit.top?.trim() || fit.bottom?.trim());
   const fitSummary = outfit => plannedFits(outfit).map(fit => [fit.top?.trim(), fit.bottom?.trim()].filter(Boolean).join(' · ')).join('\n');
@@ -33,7 +35,11 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
     shirt: 'M8 3Q12 10 16 3L23 7L20 12L17 10V21H7V10L4 12L1 7Z',
     list: 'M9 6H21M9 12H21M9 18H21M2 5L4 7L6 4M2 11L4 13L6 10M2 17L4 19L6 16',
     next: 'M9 5L16 12L9 19',
-    arrow: 'M3 12H21M14 5L21 12L14 19',
+    calendar: 'M3 7Q3 4 6 4H18Q21 4 21 7V19Q21 21 18 21H6Q3 21 3 19ZM3 9H21M8 2V6M16 2V6',
+    home: 'M3 11L12 3L21 11V22H15V15H9V22H3ZM9 22H15',
+    tick: 'M3 12L9 18L21 6',
+    spark: 'M8 8Q9 14 14 15Q9 16 8 22Q7 16 2 15Q7 14 8 8ZM17 2Q18 6 21 7Q18 8 17 12Q16 8 13 7Q16 6 17 2Z',
+    profile: 'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M3 21C3 12 21 12 21 21Z',
     sun: 'M7 12A5 5 0 1 0 17 12A5 5 0 1 0 7 12M12 1V4M12 20V23M1 12H4M20 12H23M4 4L6 6M18 18L20 20M4 20L6 18M18 6L20 4',
     check: 'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M7 12L10.5 15.5L17 8',
     cloud: 'M6 18A4 4 0 0 1 6 10A6 6 0 0 1 18 10A4 4 0 0 1 18 18Z',
@@ -43,7 +49,7 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
   };
   function overviewIcon(name, size = 21) {
     return h('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
-      strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+      strokeWidth: name === 'tick' ? 3.2 : size > 23 ? 1.35 : 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
       h('path', { d: overviewPaths[name] }));
   }
 
@@ -109,16 +115,17 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
     else if (!forecast) message = 'Loading the forecast…';
     else if (!forecast.days.length) message = dates.end < forecast.today ? 'These trip dates have passed.' : 'The forecast is available up to ' + weather.forecastWindow + ' days ahead.';
     return h('section', { className: 'forecast' },
-      h('div', { className: 'overview-line' }, h('h2', null, 'Daily weather'),
+      h('div', { className: 'overview-line' }, h('h2', null, 'Trip weather'),
         !message && h('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener noreferrer' }, 'Open-Meteo · ' + forecast.unit)),
-      h('div', { className: 'weather' }, message
+      h('div', { className: 'glass weather' }, message
         ? h('div', { className: 'weather-message', role: 'status' }, message, failed && h(Button, { onClick: () => setRetry(value => value + 1) }, 'Retry'))
         : h(React.Fragment, null,
             h('div', { className: 'weather-grid', tabIndex: 0, role: 'region', 'aria-label': 'Daily weather' }, forecast.days.map(day => {
               const icon = weatherIcon(day.description);
               return h('button', { type: 'button', className: 'day', key: day.date,
+                'aria-current': day.date === forecast.today ? 'date' : undefined,
                 'aria-expanded': selectedDate === day.date, onClick: () => selectDate(selectedDate === day.date ? null : day.date) },
-                h('span', { className: 'date' }, shortDate.format(dateValue(day.date))),
+                h('span', { className: 'date' }, weekday.format(dateValue(day.date)) + ' ' + Number(day.date.slice(-2))),
                 h('span', { className: 'weather-icon ' + icon, role: 'img', 'aria-label': day.description }, overviewIcon(icon, 24)),
                 h('span', { className: 'temps' }, Number.isFinite(day.high) ? Math.round(day.high) + '°' : '–', ' ',
                   h('small', null, Number.isFinite(day.low) ? Math.round(day.low) + '°' : '–')));
@@ -135,11 +142,13 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
       h('h2', null, 'Past trips'),
       !trips.length && h('p', { className: 'empty-state' }, 'Your previous trips will appear here.'),
       trips.map(trip => h('div', { key: trip.id },
-        h('button', { type: 'button', className: 'history', 'aria-expanded': expanded === trip.id, onClick: () => setExpanded(expanded === trip.id ? null : trip.id) },
+        h('button', { type: 'button', className: 'glass history', 'aria-expanded': expanded === trip.id, onClick: () => setExpanded(expanded === trip.id ? null : trip.id) },
+          h('img', { src: art.sceneFor(trip.location?.label) || art.mountains, alt: '' }),
           h('span', null, h('b', null, trip.trip || trip.location?.label || 'Past trip'),
-            h('span', { className: 'history-meta' }, dateRange(trip.tripDates) + ' · ' + (trip.packed ?? 0) + ' of ' + (trip.planned ?? 0) + ' packed')),
+            h('span', { className: 'history-meta' }, dateRange(trip.tripDates) + ' · ' + (trip.planned ?? 0) + (trip.planned === 1 ? ' item' : ' items'))),
           overviewIcon('next', 16)),
         expanded === trip.id && h('div', { className: 'history-details' },
+          h('p', null, (trip.packed ?? 0) + ' of ' + (trip.planned ?? 0) + ' packed'),
           trip.location?.label && h('p', null, trip.location.label),
           (trip.items ?? []).length > 0 && h('h3', null, 'Packing list'),
           (trip.items ?? []).map(item => h('p', { key: item.id }, item.name, item.quantity > 0 && ' × ' + item.quantity, item.wearToAirport && ' · Wear to airport')),
@@ -147,47 +156,111 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
           model.outfitPieces(trip.outfits ?? []).map(piece => h('p', { key: piece.key }, piece.label + ' · ' + piece.name))))));
   }
 
-  function Home({ state, progress, onNewTrip, onEditTrip, onNavigate }) {
-    const { packed, planned } = progress;
-    const ready = planned > 0 && packed === planned && state.listDone;
-    const scene = art.sceneFor(state.location?.label);
-    const daily = model.activeOutfits(state).filter(outfit => outfit.date);
-    const daysPlanned = daily.filter(o => plannedFits(o).length).length;
-    const left = planned - packed;
-    const headline = ready ? 'All packed' : !planned ? 'No items yet' : !left ? 'All selected items packed' : left + ' left';
-    const steps = [
-      ['outfits', 'shirt', 'Daily outfits', daysPlanned + ' of ' + daily.length + ' days planned', state.outfitsDone, daysPlanned],
-      ['list', 'list', 'Packing list', planned + ' selected', state.listDone, planned],
-      ['pack', 'bag', 'Pack bag', packed + ' of ' + planned + ' packed', ready, packed],
-    ];
+  function TripCard({ state, onEditTrip }) {
     const dates = state.tripDates;
     const duration = dates && 1 + (dateValue(dates.end) - dateValue(dates.start)) / 86400000;
+    const title = state.trip || state.location?.label || 'Where to next?';
+    const today = new Date();
+    const localDay = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const label = !dates ? 'Your trip' : dates.start > localDay ? 'Upcoming trip' : dates.end < localDay ? 'Last trip' : 'Current trip';
+    return h('section', { className: 'glass trip-card' },
+      h('img', { className: 'suitcase', src: '/suitcase.png', alt: '' }),
+      h('small', null, label),
+      h('h1', { className: title.length > 18 ? 'long-title' : undefined }, title),
+      h('div', { className: 'trip-dates' }, overviewIcon('calendar', 17),
+        h('span', null, dateRange(dates), dates && h('span', { className: 'duration' }, '  ·  ' + duration + (duration === 1 ? ' day' : ' days')))),
+      h('button', { type: 'button', className: 'edit-trip', 'aria-label': 'Edit trip', title: state.location?.label || 'Edit trip', onClick: onEditTrip }, overviewIcon('edit', 16)));
+  }
+
+  function Badge({ done }) {
+    return h('span', { className: 'badge', 'aria-label': done ? 'Complete' : undefined, role: done ? 'img' : undefined },
+      overviewIcon(done ? 'tick' : 'bag', 20));
+  }
+
+  function PackingStatus({ packed, planned, ready, listDone, onNavigate }) {
+    const left = planned - packed;
+    const headline = ready ? 'You’re all packed!' : !planned ? 'Make a packing list' : !listDone ? 'Finish packing list' : left + ' left to pack';
+    return h('button', { type: 'button', className: 'glass packing-status', onClick: () => onNavigate(listDone && planned ? 'pack' : 'list') },
+      h(Badge, { done: ready }),
+      h('span', null, h('strong', null, headline),
+        h('small', null, packed + ' of ' + planned + (planned === 1 ? ' item' : ' items') + (ready ? '' : ' packed')),
+        !ready && planned > 0 && h(Progress, { packed, planned })));
+  }
+
+  function StepRow({ title, icon, subtitle, done, fraction, onClick }) {
+    return h('button', { type: 'button', className: 'prep-row', onClick },
+      h('span', { className: 'prep-icon' }, overviewIcon(icon, 32)),
+      h('span', { className: 'prep-copy' }, h('strong', null, title), h('small', null, subtitle),
+        !done && fraction != null && h('span', { className: 'meter', 'aria-hidden': true },
+          h('span', { style: { width: fraction * 100 + '%' } }))),
+      done && h(Badge, { done }),
+      overviewIcon('next', 16));
+  }
+
+  function Preparation({ state, planned, packed, ready, onNavigate }) {
+    const daily = model.activeOutfits(state).filter(outfit => outfit.date);
+    const days = daily.filter(o => plannedFits(o).length).length;
+    return h('section', { className: 'preparation' }, h('h2', null, 'Trip preparation'),
+      h('div', { className: 'glass' },
+        h(StepRow, { icon: 'shirt', title: 'Daily outfits', subtitle: days + ' of ' + daily.length + (daily.length === 1 ? ' day' : ' days') + ' planned',
+          done: state.outfitsDone, fraction: daily.length ? days / daily.length : 0, onClick: () => onNavigate('outfits') }),
+        h(StepRow, { icon: 'list', title: 'Packing list', subtitle: planned + (planned === 1 ? ' item' : ' items') + ' selected',
+          done: state.listDone, onClick: () => onNavigate('list') }),
+        h(StepRow, { icon: 'bag', title: 'Pack bag', subtitle: packed + ' of ' + planned + ' packed',
+          done: ready, onClick: () => onNavigate('pack') })));
+  }
+
+  function TripNav({ nav, onNavigate, discover, setDiscover, packing }) {
+    const tabs = [
+      ['home', 'Trips', () => setDiscover(false)],
+      ['bag', 'Packing', () => onNavigate(packing ? 'pack' : 'list')],
+      ['spark', 'Discover', () => setDiscover(true)],
+      ['profile', 'Profile', () => onNavigate('manage')],
+    ];
+    return h('nav', { className: 'glass trip-nav', ref: nav, 'aria-label': 'Packwell' },
+      tabs.map(([icon, label, onClick]) => h('button', { key: icon, type: 'button', onClick,
+        'aria-current': icon === (discover ? 'spark' : 'home') ? 'page' : undefined },
+        overviewIcon(icon, 22), label)));
+  }
+
+  function Discover({ state, onNavigate, onToggle, onEditItem }) {
+    // Keep rows stable for keyboard focus and allow undo until the tab closes.
+    const catalog = model.catalogGroups(state);
+    const [alreadySelected] = useState(() => new Map(catalog.map(group =>
+      [group.id, new Set(group.items.filter(item => item.pack).map(item => item.id))])));
+    const groups = catalog.map(group => ({
+      ...group, items: group.items.filter(item => !alreadySelected.get(group.id)?.has(item.id)),
+    }))
+      .filter(group => group.items.length);
+    return h('section', { className: 'discover' }, h('h1', null, 'Discover'),
+      !state.tripDates || !state.location ? h(Button, { onClick: () => onNavigate('list') }, 'Set up trip') :
+        h(React.Fragment, null,
+          h('p', { role: 'status' }, groups.length ? 'Add items you haven’t selected for this trip.' : 'Everything is on your list.'),
+          groups.map(group => h('section', { className: 'glass', key: group.id }, h('h2', null, group.name),
+            group.items.map(item => h(CatalogRow, { key: item.id, item, groupId: group.id, mode: 'list', onToggle, onEdit: onEditItem }))))));
+  }
+
+  function Home(props) {
+    const { state, progress, onNewTrip, onEditTrip, onNavigate } = props;
+    const [discover, setDiscover] = useState(false);
+    const nav = React.useRef(null);
+    function switchTab(value) {
+      setDiscover(value);
+      nav.current?.closest('main')?.scrollTo(0, 0);
+    }
+    const { packed, planned } = progress;
+    const ready = planned > 0 && packed === planned && state.listDone;
     return h(React.Fragment, null,
-      h('header', { className: 'overview-line overview-nav' },
-        h('span', { className: 'brand' }, 'Packwell'),
-        h('button', { type: 'button', onClick: onNewTrip }, '+ New trip')),
-      h('section', { className: 'current-trip' },
-        h('div', { className: 'overview-heading' },
-          h('h1', null, state.trip || state.location?.label || 'Where to next?'),
-          h('button', { type: 'button', className: 'edit-trip', 'aria-label': 'Edit trip', title: state.location?.label || 'Edit trip', onClick: onEditTrip }, overviewIcon('edit', 18)),
-          h('small', null, dateRange(dates), dates && ' · ' + duration + (duration === 1 ? ' day' : ' days'))),
-        scene && h('img', { className: 'destination', src: scene, alt: '' }),
-        h('div', { className: 'overview-line overview-status' },
-          h('strong', null, headline), h('small', null, packed + ' of ' + planned + ' packed')),
-        h(Progress, progress),
-        h(Button, { primary: true, onClick: () => onNavigate(state.listDone && planned ? 'pack' : 'list') },
-          !planned ? 'Make packing list' : !state.listDone ? 'Finish packing list' : ready ? 'Review packed items' : packed ? 'Continue packing' : 'Start packing',
-          overviewIcon('arrow')),
-        h('div', { className: 'overview-steps' }, steps.map(([screen, icon, title, subtitle, done, started]) =>
-          h('button', { type: 'button', className: 'step-row', key: screen, onClick: () => onNavigate(screen) },
-            overviewIcon(icon),
-            h('span', null, h('strong', null, title), h('small', null, subtitle)),
-            h('span', { className: done ? 'finished' : 'pending' }, done ? overviewIcon('check', 17) : null,
-              done ? 'Done' : started ? 'In progress' : 'Not started'),
-            overviewIcon('next', 12)))),
-        h(Weather, { state })),
-      h(History, { trips: state.history ?? [] }),
-      h('button', { className: 'inventory', type: 'button', onClick: () => onNavigate('manage') }, h(Glyph, { name: 'manage' }), 'My items'));
+      discover ? h(Discover, props) : h(React.Fragment, null,
+        h('header', { className: 'overview-nav' },
+          h('span', { className: 'brand' }, 'Packwell'),
+          h('button', { type: 'button', onClick: onNewTrip }, '+  New trip')),
+        h(TripCard, { state, onEditTrip }),
+        h(PackingStatus, { packed, planned, ready, listDone: state.listDone, onNavigate }),
+        h(Preparation, { state, planned, packed, ready, onNavigate }),
+        h(Weather, { state }),
+        h(History, { trips: state.history ?? [] })),
+      h(TripNav, { nav, discover, setDiscover: switchTab, onNavigate, packing: state.listDone && planned }));
   }
 
   function OutfitRow({ outfit, onEdit, special }) {
