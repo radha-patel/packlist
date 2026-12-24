@@ -6,6 +6,7 @@ import outfitSheetScript from '../public/outfit-sheet.js';
 import clayScript from '../public/clay-ui.js';
 import clayStyles from '../public/clay.css';
 import appleTouchIcon from '../public/apple-touch-icon.png';
+import suitcase from '../public/suitcase.png';
 import packwellIcon from '../public/packwell-512.png';
 import {authenticate,handleState} from './service.js';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -17,8 +18,8 @@ const manifest = JSON.stringify({
   start_url: '/',
   scope: '/',
   display: 'standalone',
-  background_color: '#fcf8f2',
-  theme_color: '#fcf8f2',
+  background_color: '#f5f1ef',
+  theme_color: '#f5f1ef',
   icons: [{src: '/packwell-512.png', sizes: '512x512', type: 'image/png'}],
 });
 
@@ -33,6 +34,7 @@ const assets = new Map([
   ['/clay.css', [clayStyles, 'text/css; charset=utf-8']],
   ['/manifest.webmanifest', [manifest, 'application/manifest+json']],
   ['/apple-touch-icon.png', [appleTouchIcon, 'image/png']],
+  ['/suitcase.png', [suitcase, 'image/png']],
   ['/packwell-512.png', [packwellIcon, 'image/png']],
 ]);
 

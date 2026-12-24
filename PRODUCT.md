@@ -31,7 +31,7 @@ The primary device is an iPhone 17 Pro. The traveler plans on the web and checks
 
 ## Brand Commitments
 
-Keep the name Packwell. Use the Travel Editorial direction and the Graphite palette documented in [DESIGN.md](DESIGN.md).
+Keep the name Packwell. Use the Sage trip overview and checklist conventions documented in [DESIGN.md](DESIGN.md).
 
 ## Evidence on Hand
 

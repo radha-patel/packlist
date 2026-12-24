@@ -22,3 +22,10 @@ test('only destinations with matching artwork show a scene', () => {
   assert.equal(art.sceneFor('Lisboa'), art.sceneFor('Lisbon'));
   assert.notEqual(art.sceneFor('Porto'), art.sceneFor('Tokyo'));
 });
+
+test('history fallback is a standalone SVG with one namespace declaration', () => {
+  const svg = decodeURIComponent(art.mountains.split(',')[1]);
+  assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  assert.equal(svg.match(/xmlns=/g).length, 1);
+  assert.match(svg, /<\/svg>$/);
+});
