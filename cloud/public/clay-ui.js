@@ -80,6 +80,12 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
       h('div', { style: { width: percent + '%' } }));
   }
 
+  function hasPartialForecast({ days, today }, dates) {
+    // Open-Meteo starts at the destination's local today. Past days need no forecast.
+    const start = dates.start > today ? dates.start : today;
+    return days.length > 0 && (days[0].date > start || days.at(-1).date < dates.end);
+  }
+
   function Weather({ state }) {
     const [selectedDate, selectDate] = useState(null);
     const [forecast, setForecast] = useState(null);
@@ -133,7 +139,7 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
             selected && h('p', { className: 'forecast-detail', role: 'status' },
               shortDate.format(dateValue(selected.date)) + ' · ' + selected.description,
               Number.isFinite(selected.rain) && ' · ' + selected.rain + '% chance of rain or snow'),
-            (forecast.days[0].date > dates.start || forecast.days.at(-1).date < dates.end) && h('p', { className: 'weather-footer' }, 'Forecast shown for the trip days currently available.'))));
+            hasPartialForecast(forecast, dates) && h('p', { className: 'weather-footer' }, 'Forecast shown for the trip days currently available.'))));
   }
 
   function History({ trips }) {
@@ -434,5 +440,5 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
       mode === 'home' ? h(Home, props) : h(ClayCatalog, { key: mode, ...props }));
   }
 
-  return { ClaySurface, ClayPlanner };
+  return { ClaySurface, ClayPlanner, hasPartialForecast };
 };
