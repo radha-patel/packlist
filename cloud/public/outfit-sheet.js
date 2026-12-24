@@ -203,7 +203,7 @@ globalThis.packwellOutfitSheet = function makeOutfitSheet(React, model) {
                 updateFit(picker.fitId, picker.field, name);
                 closePicker();
               },
-            }, name)))
+            }, h('img', { src: globalThis.packwellArt.item(name), width: 42, height: 42, alt: '' }), name)))
           : h('p', { className: 'daily-outfit-summary', role: 'status' },
               saved.length ? 'No matching pieces.' : 'Pieces from previous fits will appear here.'));
     }

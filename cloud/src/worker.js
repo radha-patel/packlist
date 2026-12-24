@@ -1,5 +1,7 @@
 import html from '../public/index.html';
 import syncScript from '../public/sync.js';
+import wardrobeScript from '../public/wardrobe.js';
+import artScript from '../public/art.js';
 import outfitSheetScript from '../public/outfit-sheet.js';
 import clayScript from '../public/clay-ui.js';
 import clayStyles from '../public/clay.css';
@@ -24,6 +26,8 @@ const assets = new Map([
   ['/', [html, 'text/html; charset=utf-8']],
   ['/index.html', [html, 'text/html; charset=utf-8']],
   ['/sync.js', [syncScript, 'text/javascript; charset=utf-8']],
+  ['/art.js', [artScript, 'text/javascript; charset=utf-8']],
+  ['/wardrobe.js', [wardrobeScript, 'text/javascript; charset=utf-8']],
   ['/outfit-sheet.js', [outfitSheetScript, 'text/javascript; charset=utf-8']],
   ['/clay-ui.js', [clayScript, 'text/javascript; charset=utf-8']],
   ['/clay.css', [clayStyles, 'text/css; charset=utf-8']],

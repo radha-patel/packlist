@@ -25,6 +25,8 @@
         "**/public/index.html",
         "**/public/sync.js",
         "**/public/outfit-sheet.js",
+        "**/public/wardrobe.js",
+        "**/public/art.js",
         "**/public/clay-ui.js",
         "**/public/clay.css"
       ],
