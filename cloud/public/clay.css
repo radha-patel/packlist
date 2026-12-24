@@ -445,3 +445,12 @@ body:has(.daily-outfit-sheet[open]) .packwell-sync { visibility:hidden; }
 .overview .day[aria-expanded=true] { background:var(--track); border-radius:8px; }
 .overview .day:focus-visible { outline-offset:-2px; }
 .overview .forecast-detail { margin:6px 0 0; font-size:13px; font-weight:650; }
+
+/* Packwell Oat */
+.app.clay-app {
+  --canvas:#fff9f1; --surface:#fffbf4; --line:#e6d8c6; --accent-soft:#f4e9dc; --track:#f4e9dc;
+}
+.app.overview { --canvas:#f4e8d8; --surface:#fffbf4; --line:#e6d8c6; }
+.daily-outfit-sheet, .daily-outfit-choice { background:#fffbf4; }
+.daily-outfit-fields, .daily-outfit-picker, .daily-outfit-remove { background:#fff9f1; border-color:#e6d8c6; }
+.daily-outfit-add { background:#f4e9dc; }
