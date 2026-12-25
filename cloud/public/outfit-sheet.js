@@ -77,12 +77,15 @@ globalThis.packwellOutfitSheet = function makeOutfitSheet(React, model) {
 
   function DailyOutfitSheet({ outfit, state, trigger, onCancel, onSave }) {
     const [fits, setFits] = useState(() => fitsFor(outfit));
-    const [picker, setPicker] = useState(null);
+    const [index, setIndex] = useState(0);
+    const fit = fits[index];
+    const [field, setField] = useState(fit.top && !fit.bottom ? 'bottom' : 'top');
+    const [query, setQuery] = useState('');
+    const [newName, setNewName] = useState(null);
     const [removeId, setRemoveId] = useState(null);
     const dialog = useRef(null);
     const heading = useRef(null);
-    const searchBox = useRef(null);
-    const focusTarget = useRef(null);
+    const library = useRef(null);
     const closing = useRef(null);
     const titleId = useId();
     const title = model.outfitLabel(outfit);
@@ -127,40 +130,41 @@ globalThis.packwellOutfitSheet = function makeOutfitSheet(React, model) {
     }, [trigger]);
 
     useEffect(() => {
-      if (picker) searchBox.current?.focus();
-    }, [picker?.fitId, picker?.field]);
+      if (library.current) library.current.scrollTop = 0;
+    }, [index, field]);
 
-    useEffect(() => {
-      if (!focusTarget.current) return;
-      document.getElementById(focusTarget.current)?.focus();
-      focusTarget.current = null;
-    }, [fits, picker]);
-
-    function updateFit(fitId, field, value) {
-      setFits(current => current.map(fit => fit.id === fitId ? { ...fit, [field]: value } : fit));
-    }
-
-    function fieldId(fitId, field) {
-      return titleId + '-' + fitId + '-' + field;
+    function browse(next, slot) {
+      setIndex(next);
+      setField(slot);
+      setQuery('');
+      setNewName(null);
+      setRemoveId(null);
+      document.getElementById(titleId + '-' + slot)?.focus();
     }
 
     function addFit() {
       const id = globalThis.crypto.randomUUID();
-      focusTarget.current = fieldId(id, 'top');
-      setPicker(null);
-      setRemoveId(null);
-      setFits(current => [...current, { id, top: '', bottom: '' }]);
+      setFits([...fits, { id, top: '', bottom: '' }]);
+      browse(fits.length, 'top');
     }
 
-    function removeFit(fit) {
-      if (picker?.fitId === fit.id) setPicker(null);
-      setRemoveId(null);
-      setFits(current => current.length > 1 ? current.filter(entry => entry.id !== fit.id) : current);
+    function removeFit() {
+      setFits(fits.filter(entry => entry !== fit));
+      browse(Math.max(0, index - 1), 'top');
     }
 
-    function closePicker() {
-      focusTarget.current = fieldId(picker.fitId, picker.field) + '-reuse';
-      setPicker(null);
+    const key = name => model.garmentKey(field, name);
+    const pieces = new Map();
+    for (const name of [...model.reusablePieces(state, field), ...fits.map(entry => entry[field].trim())]) {
+      if (name && !pieces.has(key(name))) pieces.set(key(name), name);
+    }
+    const selected = fit[field].trim();
+    const matches = [...pieces.values()].filter(name => name.toLowerCase().includes(query.trim().toLowerCase()));
+
+    function choose(name) {
+      setFits(fits.map(entry => entry === fit ? { ...fit, [field]: name } : entry));
+      const next = name && field === 'top' && !fit.bottom.trim() ? 'bottom' : field;
+      browse(index, next);
     }
 
     function closeSheet(action) {
@@ -178,34 +182,52 @@ globalThis.packwellOutfitSheet = function makeOutfitSheet(React, model) {
       closing.current.finished.then(action, () => {});
     }
 
-    function renderPicker() {
-      const saved = model.reusablePieces(state, picker.field);
-      const search = picker.search.trim().toLowerCase();
-      const matches = saved.filter(name => name.toLowerCase().includes(search));
-      return h('section', { className: 'daily-outfit-picker', 'aria-label': 'Previous fits' },
-        h('div', { className: 'daily-outfit-picker-heading' },
-          h('h3', null, 'Reuse a ' + picker.field),
-          h('button', { type: 'button', className: 'daily-outfit-text-button', onClick: closePicker }, 'Close')),
-        h('input', {
-          ref: searchBox,
-          type: 'search',
-          'aria-label': 'Search previous fits',
-          placeholder: 'Search previous fits',
-          value: picker.search,
-          onChange: event => setPicker({ ...picker, search: event.target.value }),
+    function drawing(name, size) {
+      return h('img', { src: globalThis.packwellArt.item(name), width: size, height: size, alt: '' });
+    }
+
+    function emptySlot() {
+      return h('svg', {
+        width: 56, height: 56, viewBox: '0 0 48 48', fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
+      }, h('path', { d: 'M19 14a5 5 0 1 1 7 4.6Q24 19.5 24 22v1M24 23 5 33q-3.5 3 1 3h36q4.5 0 1-3Z' }));
+    }
+
+    function renderLibrary() {
+      if (newName !== null) {
+        const name = newName.trim();
+        const existing = pieces.get(key(name));
+        return h('form', { className: 'piece-form', onSubmit: event => {
+          event.preventDefault();
+          if (name) choose(existing || name);
+        } },
+          h('label', { htmlFor: titleId + '-name' }, 'New ' + field),
+          h('input', {
+            id: titleId + '-name', autoFocus: true, value: newName,
+            placeholder: field === 'top' ? 'e.g. Blue sweatshirt' : 'e.g. Black jeans',
+            onChange: event => setNewName(event.target.value),
+          }),
+          h('button', { type: 'button', className: 'daily-outfit-text-button', onClick: () => browse(index, field) }, 'Back'),
+          h('button', { className: 'daily-outfit-button', disabled: !name }, existing ? 'Use existing ' + field : 'Add ' + field));
+      }
+      return h(React.Fragment, null,
+        h('div', { className: 'piece-heading' },
+          h('h3', null, fieldLabel[field] + 's'),
+          selected && h('button', { type: 'button', className: 'daily-outfit-text-button', onClick: () => choose('') }, 'Clear ' + field)),
+        pieces.size > 9 && h('input', {
+          type: 'search', value: query, placeholder: 'Search ' + field + 's', 'aria-label': 'Search ' + field + 's',
+          onChange: event => { setQuery(event.target.value); library.current.scrollTop = 0; },
         }),
-        matches.length
-          ? h('div', { className: 'daily-outfit-choices' }, matches.map(name => h('button', {
-              type: 'button',
-              key: name,
-              className: 'daily-outfit-choice',
-              onClick: () => {
-                updateFit(picker.fitId, picker.field, name);
-                closePicker();
-              },
-            }, h('img', { src: globalThis.packwellArt.item(name), width: 42, height: 42, alt: '' }), name)))
-          : h('p', { className: 'daily-outfit-summary', role: 'status' },
-              saved.length ? 'No matching pieces.' : 'Pieces from previous fits will appear here.'));
+        h('div', { className: 'piece-grid', ref: library },
+          h('button', { type: 'button', className: 'piece-card piece-new', onClick: () => setNewName(query) },
+            h('svg', { width: 26, height: 26, viewBox: '0 0 32 32', 'aria-hidden': true },
+              h('path', { d: 'M16 5v22M5 16h22', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' })),
+            'New ' + field),
+          matches.map(name => h('button', {
+            type: 'button', key: name, className: 'piece-card', 'aria-pressed': key(selected) === key(name),
+            onClick: () => choose(name),
+          }, drawing(name, 46), name)),
+          !matches.length && h('p', { role: 'status' }, pieces.size ? 'No matching pieces.' : 'Add your first ' + field + ' to start your library.')));
     }
 
     return h('dialog', {
@@ -214,55 +236,39 @@ globalThis.packwellOutfitSheet = function makeOutfitSheet(React, model) {
       'aria-labelledby': titleId,
       onCancel: event => {
         event.preventDefault();
-        if (picker) closePicker();
+        if (newName !== null) browse(index, field);
+        else if (removeId) setRemoveId(null);
         else closeSheet(onCancel);
       },
     },
     h('header', { className: 'daily-outfit-sheet-header' },
       h('button', { type: 'button', className: 'daily-outfit-text-button', onClick: () => closeSheet(onCancel) }, 'Cancel'),
       h('h2', { ref: heading, tabIndex: -1, id: titleId }, title),
-      h('button', { type: 'button', className: 'daily-outfit-text-button daily-outfit-save', 'aria-label': 'Save outfit', onClick: () => closeSheet(() => onSave(fits)) }, 'Save')),
+      h('button', { type: 'button', className: 'daily-outfit-text-button daily-outfit-save', 'aria-label': 'Save outfit', disabled: newName !== null, onClick: () => closeSheet(() => onSave(fits)) }, 'Save')),
     h('div', { className: 'daily-outfit-sheet-body' },
-      fits.map((fit, index) => h('section', { className: 'daily-outfit-fit', key: fit.id },
-        h('div', { className: 'daily-outfit-fit-heading' },
-          h('h3', null, 'Fit ' + (index + 1)),
-          fits.length > 1 && h('button', {
-            type: 'button',
-            className: 'daily-outfit-text-button',
-            'aria-label': 'Remove fit ' + (index + 1),
-            onClick: () => {
-              if (fields.some(field => fit[field].trim())) setRemoveId(fit.id);
-              else removeFit(fit);
-            },
-          }, 'Remove')),
-        removeId === fit.id && h('div', { className: 'daily-outfit-remove' },
-          h('p', null, 'Remove this fit? Its pieces will be removed from the checklist when you save.'),
+      canAddFit && h('div', { className: 'fit-switch' },
+        fits.map((entry, i) => h('button', {
+          type: 'button', key: entry.id, 'aria-pressed': i === index,
+          onClick: () => browse(i, entry.top && !entry.bottom ? 'bottom' : 'top'),
+        }, 'Fit ' + (i + 1))),
+        h('button', { type: 'button', onClick: addFit }, '+ Add fit')),
+      h('div', { className: 'piece-preview' }, fields.map(slot => {
+        const active = field === slot;
+        const name = active && newName !== null ? newName.trim() : fit[slot].trim();
+        return h('button', {
+          key: slot, id: titleId + '-' + slot, type: 'button', 'aria-pressed': active,
+          onClick: () => browse(index, slot),
+        }, h('span', null, fieldLabel[slot]), name ? drawing(name, 86) : emptySlot(), h('strong', null, name || 'Choose ' + slot));
+      })),
+      renderLibrary(),
+      fits.length > 1 && newName === null && (removeId
+        ? h('div', { className: 'daily-outfit-remove' },
+          h('p', null, 'Remove fit ' + (index + 1) + ' from this day?'),
           h('button', { type: 'button', className: 'daily-outfit-text-button', onClick: () => setRemoveId(null) }, 'Keep fit'),
-          h('button', { type: 'button', className: 'daily-outfit-button', onClick: () => removeFit(fit) }, 'Remove fit')),
-        h('div', { className: 'daily-outfit-fields' }, fields.map(field => {
-          const id = fieldId(fit.id, field);
-          const expanded = picker?.fitId === fit.id && picker.field === field;
-          return h('div', { key: field },
-            h('label', { htmlFor: id }, fieldLabel[field],
-              fit[field].trim() && h('img', { src: globalThis.packwellArt.item(fit[field]), width: 38, height: 38, alt: '' })),
-            h('textarea', {
-              id,
-              rows: 1,
-              value: fit[field],
-              placeholder: 'Add ' + field,
-              onChange: event => updateFit(fit.id, field, event.target.value),
-            }),
-              h('button', {
-                id: id + '-reuse',
-                type: 'button',
-                className: 'daily-outfit-text-button',
-                'aria-label': 'Reuse a ' + field + ' for fit ' + (index + 1),
-                'aria-expanded': expanded,
-                onClick: () => expanded ? closePicker() : setPicker({ fitId: fit.id, field, search: '' }),
-              }, 'Reuse'));
-        })),
-        picker?.fitId === fit.id && renderPicker())),
-      canAddFit && h('button', { type: 'button', className: 'daily-outfit-button daily-outfit-add', onClick: addFit }, '+ Add fit')));
+          h('button', { type: 'button', className: 'daily-outfit-button', onClick: removeFit }, 'Remove fit'))
+        : h('button', { type: 'button', className: 'daily-outfit-text-button remove-current',
+          onClick: () => fit.top || fit.bottom ? setRemoveId(fit.id) : removeFit(),
+        }, 'Remove fit ' + (index + 1)))));
   }
 
   return { DailyOutfitCard, DailyOutfitSheet, saveDailyOutfit };
