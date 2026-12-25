@@ -1,0 +1,297 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T05:07:19.594877+00:00",
+  "title": "Design System: Packwell",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "displayName": "Canvas",
+        "canonical": "#f5f1ef",
+        "role": "neutral",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#252423",
+          "#444240",
+          "#63605e",
+          "#868280",
+          "#a7a4a2",
+          "#cccac9",
+          "#efeeed"
+        ]
+      },
+      "ink": {
+        "displayName": "Ink",
+        "canonical": "#111110",
+        "role": "neutral",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242423",
+          "#424241",
+          "#60605f",
+          "#838382",
+          "#a5a5a3",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "muted": {
+        "displayName": "Muted",
+        "canonical": "#555456",
+        "role": "neutral",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242425",
+          "#434244",
+          "#616062",
+          "#848385",
+          "#a5a4a6",
+          "#cbcacb",
+          "#efeeef"
+        ]
+      },
+      "sage": {
+        "displayName": "Sage",
+        "canonical": "#818d66",
+        "role": "primary",
+        "tonalRamp": [
+          "#0a0d04",
+          "#212713",
+          "#3e4729",
+          "#5b6640",
+          "#7d8962",
+          "#9faa88",
+          "#c6cfb6",
+          "#ecf1e2"
+        ]
+      },
+      "accent": {
+        "displayName": "Accent",
+        "canonical": "#505c3b",
+        "role": "primary",
+        "tonalRamp": [
+          "#090d05",
+          "#212715",
+          "#3d472c",
+          "#5a6644",
+          "#7c8966",
+          "#9eaa8b",
+          "#c6ceb8",
+          "#ebf1e4"
+        ]
+      },
+      "selected": {
+        "displayName": "Selected",
+        "canonical": "#e8e9de",
+        "role": "primary",
+        "tonalRamp": [
+          "#0b0b09",
+          "#242420",
+          "#42433c",
+          "#616158",
+          "#83847a",
+          "#a5a59d",
+          "#cacbc5",
+          "#eeefeb"
+        ]
+      },
+      "action": {
+        "displayName": "Action",
+        "canonical": "#6a7751",
+        "role": "primary",
+        "tonalRamp": [
+          "#090d04",
+          "#212714",
+          "#3d4729",
+          "#5a6641",
+          "#7c8963",
+          "#9eaa88",
+          "#c6cfb6",
+          "#ebf1e2"
+        ]
+      },
+      "white": {
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "role": "neutral",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#424242",
+          "#606060",
+          "#838383",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "brand": {
+        "displayName": "Brand",
+        "purpose": "Packwell wordmark"
+      },
+      "trip-title": {
+        "displayName": "Trip Title",
+        "purpose": "Current trip name"
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Overview headings and packing status"
+      }
+    },
+    "shadows": [
+      {
+        "name": "lift",
+        "value": "inset 0 1px 12px #ffffff80, 0 10px 22px #51332b0e",
+        "purpose": "Glass groups"
+      },
+      {
+        "name": "selection",
+        "value": "inset 0 0 0 2px #505c3b",
+        "purpose": "Active garment and preview"
+      },
+      {
+        "name": "sticky",
+        "value": "0 -6px #f5f1ef,0 3px 8px #51332b0d",
+        "purpose": "Packing filters"
+      }
+    ],
+    "motion": [
+      {
+        "name": "clay-page-in",
+        "value": ".18s ease-out",
+        "purpose": "Page entry"
+      },
+      {
+        "name": "packStrike",
+        "value": ".15s ease-out",
+        "purpose": "Checked label"
+      },
+      {
+        "name": "packPop",
+        "value": ".19s ease-out",
+        "purpose": "Packing check"
+      },
+      {
+        "name": "packFade",
+        "value": ".18s ease-out",
+        "purpose": "Packed item name"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "max-width-sheet",
+        "value": "350px"
+      },
+      {
+        "name": "max-width-stacked-dates",
+        "value": "360px"
+      },
+      {
+        "name": "max-width-compact-filters",
+        "value": "375px"
+      },
+      {
+        "name": "max-width-compact-form",
+        "value": "390px"
+      },
+      {
+        "name": "max-width-small-phone",
+        "value": "399px"
+      },
+      {
+        "name": "max-width-phone",
+        "value": "670px"
+      },
+      {
+        "name": "min-width-wide",
+        "value": "671px"
+      },
+      {
+        "name": "max-height-short-preview",
+        "value": "650px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "New trip",
+      "kind": "button",
+      "refersTo": "new-trip",
+      "description": "Start another trip.",
+      "html": "<button class=\"ds-new-trip\" >+  New trip</button>",
+      "css": ".ds-new-trip{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,\"Helvetica Neue\",Arial,sans-serif;border:0;position:relative;white-space:pre;background:#6a7751;color:white;padding:0 14px;border-radius:24px;min-height:33px;font-size:13px;font-weight:600}.ds-new-trip::after{content:\"\";position:absolute;inset:-6px 0}.ds-new-trip:hover{background:#505c3b}.ds-new-trip:focus-visible{outline:2px solid #505c3b;outline-offset:3px}.ds-new-trip:active{opacity:.72}"
+    },
+    {
+      "name": "Secondary action",
+      "kind": "button",
+      "refersTo": "secondary-action",
+      "description": "Reset packing checks.",
+      "html": "<button class=\"ds-secondary-action\" >Reset checks</button>",
+      "css": ".ds-secondary-action{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,\"Helvetica Neue\",Arial,sans-serif;border:0;border-radius:24px;background:#ffffff85;color:#505c3b;border:1px solid #ffffffb8;font-size:14px;font-weight:600;min-height:44px;padding:8px 14px}.ds-secondary-action:hover{filter:brightness(.97)}.ds-secondary-action:focus-visible{outline:2px solid #505c3b;outline-offset:3px}.ds-secondary-action:active{opacity:.72}"
+    },
+    {
+      "name": "Item search",
+      "kind": "input",
+      "refersTo": "search",
+      "description": "Search the filtered list.",
+      "html": "<input class=\"ds-search\" type=\"search\" aria-label=\"Search items\" placeholder=\"Search items\">",
+      "css": ".ds-search{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,\"Helvetica Neue\",Arial,sans-serif;border:0;background:#ffffff80;border:1px solid #ffffffb8;border-radius:14px;padding:12px 13px;width:100%;min-height:46px;color:#111110;font-size:16px}.ds-search::placeholder{color:#555456}.ds-search:hover{filter:brightness(.97)}.ds-search:focus-visible{outline:2px solid #505c3b;outline-offset:3px}.ds-search:active{opacity:.72}"
+    },
+    {
+      "name": "Remaining filter",
+      "kind": "chip",
+      "refersTo": "selected-filter",
+      "description": "Show unpacked items.",
+      "html": "<button class=\"ds-selected-filter\" aria-pressed=\"true\">Remaining <span>3</span></button>",
+      "css": ".ds-selected-filter{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,\"Helvetica Neue\",Arial,sans-serif;border:0;background:#6a7751;color:white;border-radius:22px;min-height:44px;width:100%;font-size:14px;font-weight:740;padding:0}.ds-selected-filter span{font-weight:580;font-variant-numeric:tabular-nums}.ds-selected-filter:hover{filter:brightness(.97)}.ds-selected-filter:focus-visible{outline:2px solid #505c3b;outline-offset:3px}.ds-selected-filter:active{opacity:.72}"
+    },
+    {
+      "name": "Trip navigation",
+      "kind": "nav",
+      "refersTo": "active-tab",
+      "description": "Keep Trips or Discover visibly current.",
+      "html": "<nav class=\"ds-active-tab\" aria-label=\"Packwell\"><button aria-current=\"page\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 11L12 3L21 11V22H15V15H9V22H3ZM9 22H15\"/></svg>Trips</button><button><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 6V4Q8 2 10 2H14Q16 2 16 4V6 M5 6H19Q22 6 22 9V18Q22 21 19 21H5Q2 21 2 18V9Q2 6 5 6ZM7 6V21M17 6V21\"/></svg>Packing</button><button><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 8Q9 14 14 15Q9 16 8 22Q7 16 2 15Q7 14 8 8ZM17 2Q18 6 21 7Q18 8 17 12Q16 8 13 7Q16 6 17 2Z\"/></svg>Discover</button><button><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M3 21C3 12 21 12 21 21Z\"/></svg>Profile</button></nav>",
+      "css": ".ds-active-tab{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,\"Helvetica Neue\",Arial,sans-serif;border:0;border:1px solid #ffffffb8;box-shadow:inset 0 1px 12px #ffffff80, 0 10px 22px #51332b0e;display:grid;grid-template-columns:repeat(4,1fr);gap:3%;padding:6px;background:#faf7f5cc;backdrop-filter:blur(18px);border-radius:36px}.ds-active-tab button{font:inherit;font-size:12px;display:grid;place-content:center;justify-items:center;gap:3px;color:#474649;border:0;background:none;border-radius:30px;min-height:54px}.ds-active-tab [aria-current]{background:#e8e9de;color:#344122;font-weight:600}.ds-active-tab button:hover{filter:brightness(.97)}.ds-active-tab button:focus-visible{outline:2px solid #505c3b;outline-offset:3px}.ds-active-tab button:active{opacity:.72}"
+    },
+    {
+      "name": "Packing status",
+      "kind": "card",
+      "refersTo": "packing-status",
+      "description": "Confirm a completed nonempty bag.",
+      "html": "<button class=\"ds-packing-status\" ><span role=\"img\" aria-label=\"Complete\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12L9 18L21 6\"/></svg></span><span>You’re all packed!<small>8 of 8 items</small></span></button>",
+      "css": ".ds-packing-status{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,\"Helvetica Neue\",Arial,sans-serif;border:0;border:1px solid #ffffffb8;box-shadow:inset 0 1px 12px #ffffff80, 0 10px 22px #51332b0e;display:flex;align-items:center;gap:14px;text-align:left;width:100%;min-height:72px;border-radius:22px;padding:12px 20px;background:linear-gradient(115deg,#eeeee7ae,#d8dccbb5 68%,#f1ebdf90);color:#111110;font-size:19px;font-weight:700;line-height:24px;letter-spacing:-.6px}.ds-packing-status span:first-child{display:grid;place-items:center;border-radius:50%;width:39px;height:39px;background:#818d66;color:white}.ds-packing-status small{display:block;color:#555456;font:400 13px/16px -apple-system,system-ui,sans-serif;margin-top:3px;letter-spacing:normal}.ds-packing-status:hover{filter:brightness(.97)}.ds-packing-status:focus-visible{outline:2px solid #505c3b;outline-offset:3px}.ds-packing-status:active{opacity:.72}"
+    },
+    {
+      "name": "Outfit preview",
+      "kind": "custom",
+      "refersTo": "active-preview",
+      "description": "Choose a top for the current fit.",
+      "html": "<button class=\"ds-active-preview\" aria-pressed=\"true\"><span>Top</span><svg width=\"56\" height=\"56\" viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"#555456\" stroke-width=\"1.6\" aria-hidden=\"true\"><path d=\"M19 14a5 5 0 1 1 7 4.6Q24 19.5 24 22v1M24 23 5 33q-3.5 3 1 3h36q4.5 0 1-3Z\"/></svg>Choose top</button>",
+      "css": ".ds-active-preview{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,\"Helvetica Neue\",Arial,sans-serif;border:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:5px;min-height:151px;width:100%;border-radius:14px;padding:10px 6px;font-size:14px;font-weight:600;line-height:1.25;background:#e8e9de;color:#505c3b;box-shadow:inset 0 0 0 2px #505c3b}.ds-active-preview span{font-size:13px;color:#555456}@media(max-height:650px){.ds-active-preview{min-height:105px}}.ds-active-preview:hover{background:#e8e9de}.ds-active-preview:focus-visible{outline:2px solid #505c3b;outline-offset:3px}.ds-active-preview:active{opacity:.72}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Packing Checklist",
+    "overview": "Start with the question a traveler asks when they reopen Packwell. What still needs to go in the bag? On Trips, put the remaining count and the next action just below the trip name. On working lists, keep names, quantities and checks close enough to scan together.\n\nUse Trips as the visual reference for detail screens. Carry the soft backdrop, translucent groups and Sage controls through planning and packing. Reserve the illustrated suitcase and floating navigation for Trips.",
+    "keyCharacteristics": [
+      "A visible count beside every progress meter.",
+      "Compact rows with a consistent check column.",
+      "Garment drawings paired with names."
+    ],
+    "dos": [
+      "**Do** test the empty list, the last remaining item, and an entirely packed bag.",
+      "**Do** preserve access to the checklist when a forecast fails or covers only part of the trip."
+    ],
+    "donts": [
+      "**Don't** mark an item packed just because it was selected.",
+      "**Don't** use an unrelated city illustration or turn sample artwork into saved inventory."
+    ],
+    "rules": []
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "9472b4a7018e4eb13bbf0f7dd789cf49bab6c507109e57237978f3bddc2c1937"
+  }
+}
