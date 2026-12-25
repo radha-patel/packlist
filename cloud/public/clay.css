@@ -360,7 +360,7 @@ body:has(.daily-outfit-sheet[open]) .packwell-sync { visibility:hidden; }
 .daily-outfit-add { background:#f4e9dc; }
 
 /* Sage trip overview. The shell owns scrolling and the system owns the safe areas. */
-.app.overview {
+.app.overview, .app.trip-detail {
   --canvas:#f5f1ef;
   --ink:#111110;
   --muted:#555456;
@@ -388,7 +388,7 @@ body:has(.daily-outfit-sheet[open]) .packwell-sync { visibility:hidden; }
   scroll-padding-bottom:calc(104px + env(safe-area-inset-bottom));
 }
 .overview ::selection { background:#dee2cb; color:var(--ink); }
-.overview .glass { background-color:#ffffff38; border:var(--rim); border-radius:var(--radius); box-shadow:var(--lift); }
+.overview .glass, .trip-detail .glass { background-color:#ffffff38; border:var(--rim); border-radius:var(--radius); box-shadow:var(--lift); }
 .overview-nav,.overview-line { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
 .overview-nav { margin:0 5px 22px 8px; }
 .overview .brand { margin:0; font:700 30px/44px -apple-system,BlinkMacSystemFont,Arial,sans-serif; color:inherit; letter-spacing:-1.15px; }
@@ -492,3 +492,99 @@ body:has(.overview) .packwell-sync { bottom:calc(90px + env(safe-area-inset-bott
   .overview .prep-row { min-height:68px; }
   .overview :is(.preparation,.forecast,.past-trips) { margin-top:24px; }
 }
+
+/* Detail screens share the overview backdrop, glass groups and action color. */
+.app.trip-detail {
+  --surface:#ffffff80; --line:#ffffffb8; --accent-soft:var(--selected);
+  --subtle:var(--muted); --good:var(--accent); --good-soft:var(--selected);
+}
+.trip-detail .main { max-width:688px; margin-inline:auto; padding:4px var(--gutter) calc(32px + env(safe-area-inset-bottom)); scrollbar-gutter:auto; }
+.trip-detail .tripbar {
+  width:100%; max-width:688px; margin-inline:auto; background:transparent; border:0;
+  padding:calc(9px + env(safe-area-inset-top)) var(--gutter) 6px;
+}
+.trip-detail .return { gap:4px; color:var(--accent); font-weight:600; }
+.trip-detail .return svg { transform:rotate(180deg); }
+.trip-detail .page-head { align-items:center; flex-wrap:wrap; gap:10px; margin:4px 4px 17px; }
+.trip-detail .page-head h1 { margin:0; font:600 28px/35px Fraunces,Georgia,serif; color:#232221; letter-spacing:-.9px; }
+.trip-detail .page-head p,.trip-detail .trip-form p { margin:5px 0 0; color:var(--muted); font-size:14px; line-height:1.45; }
+.trip-detail .btn { border-radius:24px; background:#ffffff85; color:var(--accent); border:var(--rim); font-size:14px; font-weight:600; }
+.trip-detail .page-head .btn { min-height:44px; max-width:none; padding:8px 14px; }
+.trip-detail .btn.primary { background:var(--action); color:white; border-color:transparent; }
+.trip-detail .link,.trip-detail .collapse-btn svg { color:var(--accent); }
+.trip-detail .undo .link { color:white; }
+.trip-detail .glass { padding-inline:16px; }
+.trip-detail :is(.check-grid,.outfits,.outfit-categories) { grid-template-columns:minmax(0,1fr); gap:0; }
+.trip-detail :is(.check-grid,.outfits):empty,.trip-detail .wardrobe-thumbs:empty { display:none; }
+.trip-detail :is(.group,.fit,.outfit-cat):last-child { border-bottom:0; }
+.trip-detail .collapse-btn { min-height:57px; }
+.trip-detail .collapse-btn[aria-expanded=true] svg:last-child { transform:rotate(90deg); }
+.trip-detail .group-head h2,.trip-detail .outfit-cat strong,.trip-detail .itemname { font-size:15px; font-weight:600; letter-spacing:-.35px; }
+.trip-detail .outfit-cat small { font-size:13px; }
+.trip-detail .section-heading h2 { font-size:19px; letter-spacing:-.6px; }
+.trip-detail .daynum { font-family:Fraunces,Georgia,serif; }
+.trip-detail .datestrip button { background:#ffffff65; border:var(--rim); }
+.trip-detail .datestrip button.filled { background:var(--selected); }
+.trip-detail .list-tools { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:4px; }
+.trip-detail .search { width:100%; min-height:46px; border-radius:14px; }
+.trip-detail .list-tools .filters { width:auto; flex:1; }
+.trip-detail .filters { border:var(--rim); background:#ffffff75; border-radius:24px; }
+.trip-detail .filters button { flex:1; border-radius:22px; min-height:44px; }
+.trip-detail .filters button.on { background:var(--action); }
+.trip-detail .bag-filters { background:var(--canvas); box-shadow:0 -6px var(--canvas),0 3px 8px #51332b0d; }
+.trip-detail .fold-bar { margin:0 4px 5px; border:0; }
+.trip-detail .transfer-section { padding-block:14px; }
+.trip-detail .trip-form { display:grid; grid-template-columns:minmax(0,1fr); gap:20px; padding:20px; }
+.trip-field { display:grid; grid-template-columns:minmax(0,1fr); gap:9px; min-width:0; font-weight:600; font-size:15px; letter-spacing:-.015em; }
+.trip-search,.trip-date-fields { display:grid; align-items:center; gap:12px; }
+.trip-search { grid-template-columns:auto minmax(0,1fr) auto; gap:8px; color:var(--muted); }
+.trip-date-fields { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; }
+.trip-field > input,.trip-date,.trip-search {
+  width:100%; min-width:0; min-height:52px; border:1px solid var(--line); border-radius:11px;
+  background:#ffffffbf; padding:12px 14px;
+}
+.trip-form input,.trip-date { font:400 16px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif; color:var(--ink); letter-spacing:-.015em; }
+.trip-form input::placeholder { color:var(--muted); opacity:1; }
+.trip-form .trip-search { padding:3px 4px 3px 12px; }
+.trip-search input { min-width:0; width:100%; height:44px; border:0; background:none; padding:0; }
+.trip-form .trip-search input:focus-visible { outline:none; }
+.trip-search:has(input:focus),.trip-date:focus-within { outline:2px solid var(--accent); outline-offset:3px; }
+.trip-date { position:relative; display:flex; align-items:center; justify-content:space-between; gap:4px; font-variant-numeric:tabular-nums; }
+.trip-date svg,.trip-selected svg { flex:none; }
+.trip-date svg,.trip-date:has(input[value=""]) { color:var(--muted); }
+.trip-date input { position:absolute; inset:0; width:100%; height:100%; min-width:0; padding:0; opacity:0; cursor:pointer; }
+.trip-field .btn { font:inherit; overflow-wrap:anywhere; text-align:left; border:none; background:var(--good-soft); color:var(--good); border-radius:8px; padding:8px 12px; }
+.trip-field > .btn { white-space:normal; justify-content:flex-start; background:#ffffffbf; }
+.trip-field .btn:disabled { cursor:default; color:var(--muted); background:var(--accent-soft); }
+.trip-detail .trip-form .trip-selected { display:flex; align-items:center; gap:6px; color:var(--good); }
+.trip-detail .trip-form [role=alert] { color:var(--warm); }
+.trip-form .primary { margin-top:4px; min-height:48px; font-size:16px; }
+@media(max-width:390px) {
+  .trip-date { padding-inline:10px; }
+  .trip-search { gap:5px; }
+}
+@media(max-width:360px) {
+  .trip-date-fields { grid-template-columns:minmax(0,1fr); }
+  .trip-search > svg { display:none; }
+  .trip-search { grid-template-columns:minmax(0,1fr) auto; }
+  .trip-search .btn { padding-inline:8px; }
+}
+
+@media(max-width:399px) {
+  .trip-detail .glass { padding-inline:12px; }
+  .trip-detail .page-head h1 { font-size:24px; }
+  .trip-detail .page-head .btn { font-size:13px; padding-inline:10px; }
+  .trip-detail .list-tools .filters button { padding-inline:5px; }
+}
+.trip-detail .outfit-cat[aria-expanded=true] svg { transform:rotate(90deg); }
+.trip-detail .daily-outfit-sheet {
+  color:var(--ink); font-family:inherit; background:var(--canvas); border:var(--rim);
+}
+.trip-detail .daily-outfit-sheet :is(.daily-outfit-choice,.daily-outfit-fields,.daily-outfit-picker,.daily-outfit-remove) {
+  background:#ffffffb8; border-color:var(--line);
+}
+.trip-detail .daily-outfit-sheet .daily-outfit-add { color:var(--accent); background:var(--selected); }
+.trip-detail .daily-outfit-sheet .daily-outfit-save { color:var(--accent); }
+.trip-detail .daily-outfit-fields label:has(img) { display:grid; justify-items:center; gap:2px; padding-block:6px; }
+.trip-detail .daily-outfit-choice { display:flex; align-items:center; gap:8px; text-align:left; min-height:54px; height:auto; }
+.trip-detail .daily-outfit-choice img { flex:none; }

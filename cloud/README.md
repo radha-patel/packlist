@@ -19,3 +19,13 @@ Repository Actions secrets supply `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN
 (scoped to deploying this Worker), and `D1_DATABASE_ID` for the existing
 `packlist-data` database. The workflow fills the placeholder only on the runner.
 Worker secrets stay in Cloudflare. Database migrations are a separate operation.
+
+## Local design preview
+
+Run `npm run dev` from `cloud/` and open [the illustrated trip](http://127.0.0.1:5197/?outfits).
+Use [a trip without outfits](http://127.0.0.1:5197/) or [first-time setup](http://127.0.0.1:5197/?empty)
+to try the empty states. Each preview saves changes in tab-local session storage.
+The preview has no cloud sync. Destination search and forecasts still use Open-Meteo.
+
+Styles update in place. Other public asset changes reload the page unless a trip form
+or dialog is open. In that case, finish editing and refresh manually.

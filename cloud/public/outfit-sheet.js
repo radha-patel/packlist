@@ -243,7 +243,8 @@ globalThis.packwellOutfitSheet = function makeOutfitSheet(React, model) {
           const id = fieldId(fit.id, field);
           const expanded = picker?.fitId === fit.id && picker.field === field;
           return h('div', { key: field },
-            h('label', { htmlFor: id }, fieldLabel[field]),
+            h('label', { htmlFor: id }, fieldLabel[field],
+              fit[field].trim() && h('img', { src: globalThis.packwellArt.item(fit[field]), width: 38, height: 38, alt: '' })),
             h('textarea', {
               id,
               rows: 1,
