@@ -4,6 +4,10 @@ The Cloudflare Worker serves the Packwell frontend and syncs a signed-in user's 
 
 Run `npm ci` and `npm test` with Node 22 or later.
 
+The [Unit tests check](../.github/workflows/test.yml) runs these commands on
+every pull request when opened, reopened, or updated with new commits.
+It uses no deployment secrets and does not deploy the app.
+
 For your own deployment, create a D1 database, set its ID in `wrangler.jsonc`, and apply `schema.sql`. Configure a Cloudflare Access application and its allow policy for the Worker. Set the Worker secrets `TEAM_DOMAIN`, `POLICY_AUD`, and `OWNER_EMAIL` from that configuration. The Worker verifies the Access token and owner's email before serving the app or its sync endpoint. Run `npm run deploy` after configuring Wrangler.
 
 The original standalone GitHub Pages build lives in the repository root. The synced app is built from this directory.
