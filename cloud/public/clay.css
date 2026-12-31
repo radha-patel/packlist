@@ -631,6 +631,20 @@ body:has(.overview) .packwell-sync { bottom:calc(90px + env(safe-area-inset-bott
 .trip-detail .item:has(input:disabled) :is(input,label) { cursor:default; }
 .trip-detail div.outfit-cat { grid-template-columns:minmax(0,1fr); }
 
+.art-editor { display:grid; justify-items:center; gap:6px; color:#445137; font: 14px/1.35 system-ui; text-align:center }
+.art-editor [role=status]:empty { display:none }
+.art-editor button { color:inherit; background:transparent; font:inherit; font-weight:600; min-height:44px; padding:0 12px; border:0; cursor:pointer }
+.art-editor button:disabled { opacity:.48; cursor:default }
+.art-editor input { box-sizing:border-box; width:100%; border:1px solid #c5cbbd; padding:10px; border-radius:12px; font-size:16px }
+.art-swatch { position:relative; padding:6px 16px }
+.art-swatch img { display:block }
+.art-editor .art-brush, .art-editor .art-use { background:#495a3e; color:white; border-radius:24px }
+.art-editor .art-brush { position:absolute; bottom:0; right:-7px; width:44px; padding:0; display:grid; place-items:center; box-shadow:0 0 0 3px white }
+@media (prefers-reduced-motion:no-preference) {
+  .art-swatch[aria-busy=true] img { animation:art-wait .85s ease-in-out infinite alternate }
+  @keyframes art-wait { to { opacity:.4 } }
+}
+
 .trip-detail.library .main { padding-block:calc(18px + env(safe-area-inset-top)) calc(104px + env(safe-area-inset-bottom)); scroll-padding-bottom:104px; }
 .library-actions { margin-bottom:12px; }
 .library-actions summary { padding:12px 0; color:var(--accent); font-size:14px; cursor:pointer; }

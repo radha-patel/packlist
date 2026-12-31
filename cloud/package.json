@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "node dev/server.js",
     "test": "node --test",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "dev:ai": "LIVE_AI=1 PORT=5202 node dev/server.js"
   },
   "dependencies": {
     "jose": "^6.1.0"

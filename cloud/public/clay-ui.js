@@ -18,8 +18,187 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
   const fitSummary = outfit => plannedFits(outfit).map(fit => [fit.top?.trim(), fit.bottom?.trim()].filter(Boolean).join(' · ')).join('\n');
 
   const art = globalThis.packwellArt;
-  function Illustration({ name, kit }) {
-    return h('img', { className: 'piece', src: art.item(name, kit), width: 42, height: 42, alt: '' });
+  function picture(name, kit, image) {
+    return /^data:image\/(webp|png);base64,/.test(image) ? image : art.item(name, kit);
+  }
+  function Illustration({ name, kit, image }) {
+    return h('img', { className: 'piece', src: picture(name, kit, image), width: 42, height: 42, alt: '' });
+  }
+
+  // Keep one thumbnail per reusable item, outside archived trip snapshots.
+  function withArtwork(state, change) {
+    if (!change) return state;
+    const illustrations = { ...state.illustrations };
+    if (change.image) illustrations[change.id] = change.image;
+    else delete illustrations[change.id];
+    return { ...state, illustrations };
+  }
+
+  // Remove only edge-connected paper so white details inside an outline survive.
+  function cropArtwork({ data, width: w, height: h }) {
+    const queue = new Int32Array(w * h);
+    let end = 0;
+    function clear(i) {
+      const p = i * 4;
+      if (!data[p+3] || Math.min(data[p], data[p+1], data[p+2]) < 236) return;
+      data[p+3] = 0;
+      queue[end++] = i;
+    }
+    for (let x = 0; x < w; x++) { clear(x); clear((h-1)*w+x); }
+    for (let y = 0; y < h; y++) { clear(y*w); clear(y*w+w-1); }
+    function neighbors(i, visit) {
+      if (i % w) visit(i-1);
+      if (i % w < w-1) visit(i+1);
+      if (i >= w) visit(i-w);
+      if (i < w*(h-1)) visit(i+w);
+    }
+    for (let k = 0; k < end; k++) neighbors(queue[k], clear);
+
+    // Ignore isolated JPEG specks when fitting the object, but keep paired items.
+    const seen = new Uint8Array(w*h);
+    function collect(i) {
+      if (seen[i] || !data[i*4+3]) return;
+      seen[i] = 1;
+      queue[end++] = i;
+    }
+    let left = w, top = h, right = -1, bottom = -1;
+    for (let i = 0; i < w*h; i++) {
+      if (seen[i] || !data[i*4+3]) continue;
+      end = 0;
+      collect(i);
+      for (let k = 0; k < end; k++) neighbors(queue[k], collect);
+      for (let k = 0; k < end; k++) {
+        const index = queue[k], p = index*4;
+        if (end < Math.max(4, w*h*0.0001)) {
+          data[p+3] = 0;
+          continue;
+        }
+        const x = index % w, y = Math.floor(index/w);
+        left = Math.min(left,x);
+        top = Math.min(top,y);
+        right = Math.max(right,x);
+        bottom = Math.max(bottom,y);
+      }
+    }
+    if (right < left) throw Error('Empty illustration');
+    return [left, top, right-left+1, bottom-top+1];
+  }
+
+  function artworkBox(width, height, size) {
+    const scale = size * 0.84 / Math.max(width, height);
+    const w = Math.round(width * scale), h = Math.round(height * scale);
+    return [(size-w)/2, (size-h)/2, w, h];
+  }
+
+  // Ink inside the silhouette so an existing stroke isn't doubled on the outside.
+  function inkArtwork({ data, width: size }) {
+    const radius = Math.round(size * 1.55 / 48);
+    const offsets = [];
+    for (let y = -radius; y <= radius; y++) {
+      for (let x = -radius; x <= radius; x++) {
+        if (x*x + y*y <= radius*radius) offsets.push((y*size+x)*4);
+      }
+    }
+    for (let p = 0; p < data.length; p += 4) {
+      if (!data[p+3]) continue;
+      const high = Math.max(data[p], data[p+1], data[p+2]);
+      const low = Math.min(data[p], data[p+1], data[p+2]);
+      const darkInk = high < 95 && high-low < 24;
+      if (darkInk || offsets.some(offset => data[p+offset+3] < 128)) {
+        data[p] = 57;
+        data[p+1] = 55;
+        data[p+2] = 53;
+      }
+    }
+  }
+
+  async function thumbnail(base64) {
+    const image = new Image();
+    image.src = 'data:image/jpeg;base64,' + base64;
+    await image.decode();
+    const source = document.createElement('canvas');
+    source.width = image.naturalWidth;
+    source.height = image.naturalHeight;
+    const ctx = source.getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, source.width, source.height);
+    const crop = cropArtwork(pixels);
+    ctx.putImageData(pixels, 0, 0);
+
+    // Work at twice the saved resolution to smooth the outline when downsampling.
+    const stage = document.createElement('canvas');
+    stage.width = stage.height = 256;
+    const paint = stage.getContext('2d');
+    paint.imageSmoothingQuality = 'high';
+    paint.drawImage(source, ...crop, ...artworkBox(crop[2], crop[3], stage.width));
+    const icon = paint.getImageData(0, 0, stage.width, stage.height);
+    inkArtwork(icon);
+    paint.putImageData(icon, 0, 0);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 128;
+    canvas.getContext('2d').drawImage(stage, 0, 0, 128, 128);
+    return canvas.toDataURL('image/webp', 0.84);
+  }
+
+  function ArtworkEditor({ name, image, onChange, state }) {
+    const [preview, setPreview] = useState('');
+    const [details, setDetails] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const active = React.useRef(null);
+    useEffect(() => () => active.current?.abort(), []);
+    async function generate() {
+      if (busy || !name.trim()) return;
+      setError('');
+      setBusy(true);
+      const controller = new AbortController();
+      active.current = controller;
+      const timer = setTimeout(() => controller.abort(), 45000);
+      let received = false;
+      try {
+        const response = await fetch('/api/illustration', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: name.trim().slice(0, 200), details }),
+          signal: controller.signal
+        });
+        received = true;
+        if (response.status === 422) {
+          setError('The image service declined this description. You can still save the item.');
+          return;
+        }
+        if (!response.ok) throw Error();
+        const result = await thumbnail((await response.json()).image);
+        const size = new TextEncoder().encode(JSON.stringify(state)).length;
+        if (size + result.length > 950000) {
+          setError('Too little sync space for a new picture. You can still save the item.');
+        } else if (!controller.signal.aborted) setPreview(result);
+      } catch {
+        if (active.current !== controller) return;
+        if (controller.signal.aborted) setError('Drawing took too long. Try again or save the current picture.');
+        else if (!received && location.hostname === '127.0.0.1') {
+          setError('Can’t reach the preview server. Run npm run dev:ai in the cloud folder and keep Terminal open.');
+        } else if (!received) setError('Can’t reach Packwell. Check your connection and try again.');
+        else setError('Couldn’t generate a picture. Try again or save with the current one.');
+      } finally {
+        clearTimeout(timer);
+        setBusy(false);
+      }
+    }
+    return h('div', { className: 'art-editor' },
+      h('div', { className: 'art-swatch', 'aria-busy': busy },
+        h('img', { width: 80, height: 80, src: preview || picture(name, false, image), alt: preview ? 'New illustration preview' : 'Current illustration' }),
+        !preview && h('button', { type: 'button', className: 'art-brush', onClick: generate,
+          disabled: busy || !name.trim(), 'aria-label': 'Generate illustration', title: 'Generate illustration' },
+          h('svg', { width: 21, height: 21, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinejoin: 'round', 'aria-hidden': true },
+            h('path', { d: 'M9 13 19 3q3-2 2 2L12 16ZM9 13q-4-1-5 4 0 2-2 3 9 3 10-4Z' })))),
+      h('div', { role: 'status' }, busy ? 'Drawing…' : error && preview ? 'Showing the previous picture. ' + error : error || (preview ? 'New illustration' : '')),
+      preview && h(React.Fragment, null,
+        h('button', { type: 'button', className: 'art-use', disabled: busy, onClick: () => { onChange(preview); setPreview(''); setDetails(''); setError(''); } }, error ? 'Use previous picture' : 'Use illustration'),
+        h('input', { value: details, maxLength: 300, placeholder: 'Optional details for another try', 'aria-label': 'Details for another try', onChange: e => setDetails(e.target.value) }),
+        h('div', null,
+          h('button', { type: 'button', disabled: busy, onClick: generate }, 'Try again'),
+          h('button', { type: 'button', onClick: () => { active.current?.abort(); active.current = null; setPreview(''); setDetails(''); setError(''); } }, 'Discard preview'))),
+      image && !preview && !busy && h('button', { type: 'button', onClick: () => onChange(null) }, 'Restore automatic picture'));
   }
 
   function Button({ children, onClick, primary, ...props }) {
@@ -256,7 +435,7 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
       if (!groups.has(id)) groups.set(id, { id, name: group?.name ?? 'Other', items: [] });
       groups.get(id).items.push({ ...item, isKit: item.isKit || Boolean(item.contents?.length) });
     }
-    return { ...trip, categories: [...groups.values()], kits: [], outfits: trip.outfits ?? [] };
+    return { ...trip, illustrations: current.illustrations, categories: [...groups.values()], kits: [], outfits: trip.outfits ?? [] };
   }
 
   function PastTrip({ trip, current, onBack }) {
@@ -404,7 +583,7 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
       }));
   }
 
-  function CatalogRow({ item, groupId, mode, onToggle, onEdit, onQuantity }) {
+  function CatalogRow({ image, item, groupId, mode, onToggle, onEdit, onQuantity }) {
     const [expanded, setExpanded] = useState(false);
     const manage = mode === 'manage';
     const readOnly = mode === 'history';
@@ -414,7 +593,7 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
     return h('div', null,
       h('div', { className: 'item' + (packing ? ' packing' : '') },
         !manage && h('input', { id, type: 'checkbox', checked: Boolean(checked), disabled: readOnly, 'aria-label': readOnly ? item.name : (packing ? 'Mark ' + item.name + ' packed' : 'Pack ' + item.name), onChange: readOnly ? undefined : () => onToggle(item.isKit ? 'kits' : groupId, item, packing ? 'packed' : 'pack') }),
-        h(Illustration, { name: item.name, kit: item.isKit }),
+        h(Illustration, { name: item.name, kit: item.isKit, image }),
         manage
           ? h('button', { type: 'button', className: 'itemname', onClick: () => onEdit(item.isKit ? 'kits' : groupId, item) }, item.name)
           : h('label', { className: 'itemname', htmlFor: id }, h('span', { className: 'pack-label' }, item.name),
@@ -537,7 +716,7 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
           const closed = collapsed.has(group.id);
           return h('section', { className: 'group', key: group.id },
             heading(group.id, group.name, group.all),
-            !closed && group.items.map(item => h(CatalogRow, { key: item.id, item, groupId: group.id, mode, onToggle: toggleItem, onEdit: onEditItem, onQuantity })),
+            !closed && group.items.map(item => h(CatalogRow, { image: state.illustrations?.[item.id], key: item.id, item, groupId: group.id, mode, onToggle: toggleItem, onEdit: onEditItem, onQuantity })),
             !closed && !group.items.length && h('p', { className: 'empty-state' }, 'Add your first item.'));
         })),
       !shown.length && !shownPieces.length && (mode === 'list' ? h('div', { className: 'empty-state' },
@@ -576,5 +755,5 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
 
   }
 
-  return { ClaySurface, ClayPlanner, TripForm, hasPartialForecast, pastTripState };
+  return { cropArtwork, artworkBox, inkArtwork, ArtworkEditor, withArtwork, ClaySurface, ClayPlanner, TripForm, hasPartialForecast, pastTripState };
 };
