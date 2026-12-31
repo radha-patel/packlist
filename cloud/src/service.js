@@ -38,3 +38,21 @@ export async function handleState(request, env, owner) {
   }
   return json({error:'Another device has newer changes'},409);
 }
+
+export async function handleIllustration(request, env) {
+  if (request.method !== 'POST') return json({error:'POST required'}, 405);
+  if (request.headers.get('Origin') !== new URL(request.url).origin) return json({error:'Invalid origin'}, 403);
+  if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') return json({error:'JSON required'}, 415);
+  const body = await request.json().catch(() => null);
+  const { name, details = '' } = body ?? {};
+  if (typeof name !== 'string' || !name.trim() || name.length > 200 ||
+      typeof details !== 'string' || details.length > 300) return json({error:'Invalid description'}, 400);
+  if (!env.AI) return json({error:'Generation unavailable'}, 503);
+  const subject = /^loops$/i.test(name.trim()) ? 'Loop earplugs with circular handles and silicone tips' : name;
+  const prompt = `Draw one flat vector-style travel checklist icon of ${subject}. ${details}
+Use the requested object color when specified. Pick 2 to 4 solid fills from warm ivory #fffaf0, sage #93b6a8, forest #567a69, dusty rose #dca89e, gold #e6b565, powder blue #9dbed2, lavender #b4acd0 and caramel #c99a70.
+Simple recognizable silhouette at 42px, softly rounded geometry. Continuous uniform charcoal #393735 outline around the object, 3% of canvas width, rounded joins and ends. Only a few matching interior lines.
+Square composition. Center the complete object, longest side filling 84% of the canvas. Pure white background. No shadows, gradients, textures, reflections, lettering, decorative elements, surrounding frame or sticker rim.`;
+  const result = await env.AI.run('@cf/black-forest-labs/flux-1-schnell', {prompt, steps:4});
+  return result.image ? json({image:result.image}) : json({error:'No image'}, 502);
+}

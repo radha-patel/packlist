@@ -10,6 +10,10 @@ const port = Number(process.env.PORT || 5197);
 createServer(async (req, res) => {
   const path = req.url.split('?')[0];
   res.setHeader('Cache-Control', 'no-store');
+  if (process.env.LIVE_AI === '1' && path === '/api/illustration') {
+    const {liveIllustration} = await import('./live-ai.js');
+    return liveIllustration(req, res, port);
+  }
   if (path === '/changes') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });
     res.write(': connected\n\n');
@@ -37,7 +41,7 @@ createServer(async (req, res) => {
 
 const changed = new Set();
 let timer;
-watch(publicDir, (_, file) => {
+if (process.env.LIVE_AI !== "1") watch(publicDir, (_, file) => {
   if (!file || !/\.(css|js|html|png)$/.test(file)) return;
   changed.add(file);
   clearTimeout(timer);

@@ -8,7 +8,7 @@ import clayStyles from '../public/clay.css';
 import appleTouchIcon from '../public/apple-touch-icon.png';
 import suitcase from '../public/suitcase.png';
 import packwellIcon from '../public/packwell-512.png';
-import {authenticate,handleState} from './service.js';
+import {authenticate,handleState,handleIllustration} from './service.js';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 
 const manifest = JSON.stringify({
@@ -45,6 +45,7 @@ export default {
       if(path==='/health')return json({ok:true});
       const owner=await authenticate(request,env);
       if(!owner)return json({error:'Sign-in required or Access is not configured'},401);
+      if(path==="/api/illustration")return await handleIllustration(request,env);
       if(path==='/api/state')return await handleState(request,env,owner);
       if(path.startsWith('/api/'))return json({error:'Not found'},404);
       if(request.method!=='GET'&&request.method!=='HEAD')return json({error:'Method not allowed'},405);

@@ -2,6 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "app",
   "main": "src/worker.js",
+  "ai": { "binding": "AI" },
   "compatibility_date": "2026-11-27",
   "d1_databases": [
     {
