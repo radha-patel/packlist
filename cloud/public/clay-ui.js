@@ -40,7 +40,7 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
     home: 'M3 11L12 3L21 11V22H15V15H9V22H3ZM9 22H15',
     tick: 'M3 12L9 18L21 6',
     spark: 'M8 8Q9 14 14 15Q9 16 8 22Q7 16 2 15Q7 14 8 8ZM17 2Q18 6 21 7Q18 8 17 12Q16 8 13 7Q16 6 17 2Z',
-    profile: 'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M3 21C3 12 21 12 21 21Z',
+    items: 'M3 4H21V9H3ZM5 9V21H19V9M10 13H14',
     sun: 'M7 12A5 5 0 1 0 17 12A5 5 0 1 0 7 12M12 1V4M12 20V23M1 12H4M20 12H23M4 4L6 6M18 18L20 20M4 20L6 18M18 6L20 4',
     check: 'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M7 12L10.5 15.5L17 8',
     cloud: 'M6 18A4 4 0 0 1 6 10A6 6 0 0 1 18 10A4 4 0 0 1 18 18Z',
@@ -54,7 +54,7 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
       h('path', { d: overviewPaths[name] }));
   }
 
-  function Shell({ state, home, onBack, past, children }) {
+  function Shell({ state, home, library, onBack, past, children }) {
     const [phone, setPhone] = useState(() => window.matchMedia('(max-width:670px)').matches);
     useEffect(() => {
       const media = window.matchMedia('(max-width:670px)');
@@ -63,8 +63,8 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
       return () => media.removeEventListener('change', update);
     }, []);
     return h('div', { className: phone ? 'clay-shell phone' : 'clay-shell', 'data-palette': 'graphite' },
-      h('div', { className: home ? 'app clay-app overview' : 'app clay-app trip-detail' },
-        !home && h('header', { className: 'tripbar' },
+      h('div', { className: home ? 'app clay-app overview' : library ? 'app clay-app trip-detail library' : 'app clay-app trip-detail' },
+        !home && !library && h('header', { className: 'tripbar' },
           h('button', { type: 'button', className: 'return', autoFocus: past, onClick: onBack }, overviewIcon('next', 16), past ? 'Past trips' : 'Back to trip'),
           h('span', { className: 'tripname' }, past ? 'Read only' : state.trip || state.location?.label || 'Packwell')),
         h('main', { className: 'main clay-main' }, children)));
@@ -327,48 +327,20 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
           done: ready, onClick: () => onNavigate('pack') })));
   }
 
-  function TripNav({ nav, onNavigate, discover, setDiscover, packing }) {
-    const tabs = [
-      ['home', 'Trips', () => setDiscover(false)],
-      ['bag', 'Packing', () => onNavigate(packing ? 'pack' : 'list')],
-      ['spark', 'Discover', () => setDiscover(true)],
-      ['profile', 'Profile', () => onNavigate('manage')],
-    ];
-    return h('nav', { className: 'glass trip-nav', ref: nav, 'aria-label': 'Packwell' },
-      tabs.map(([icon, label, onClick]) => h('button', { key: icon, type: 'button', onClick,
-        'aria-current': icon === (discover ? 'spark' : 'home') ? 'page' : undefined },
-        overviewIcon(icon, 22), label)));
-  }
-
-  function Discover({ state, onNavigate, onToggle, onEditItem }) {
-    // Keep rows stable for keyboard focus and allow undo until the tab closes.
-    const catalog = model.catalogGroups(state);
-    const [alreadySelected] = useState(() => new Map(catalog.map(group =>
-      [group.id, new Set(group.items.filter(item => item.pack).map(item => item.id))])));
-    const groups = catalog.map(group => ({
-      ...group, items: group.items.filter(item => !alreadySelected.get(group.id)?.has(item.id)),
-    }))
-      .filter(group => group.items.length);
-    return h('section', { className: 'discover' }, h('h1', null, 'Discover'),
-      !state.tripDates || !state.location ? h(Button, { onClick: () => onNavigate('list') }, 'Set up trip') :
-        h(React.Fragment, null,
-          h('p', { role: 'status' }, groups.length ? 'Add items you haven’t selected for this trip.' : 'Everything is on your list.'),
-          groups.map(group => h('section', { className: 'glass', key: group.id }, h('h2', null, group.name),
-            group.items.map(item => h(CatalogRow, { key: item.id, item, groupId: group.id, mode: 'list', onToggle, onEdit: onEditItem }))))));
+  function TripNav({ mode, onNavigate }) {
+    const tabs = [['home', 'bag', 'Trips'], ['manage', 'items', 'My Items']];
+    return h('nav', { className: 'glass trip-nav', 'aria-label': 'Packwell' },
+      tabs.map(([target, icon, label]) => h('button', {
+        key: target, type: 'button', 'aria-current': mode === target ? 'page' : undefined,
+        onClick: event => mode === target ? event.currentTarget.closest('main').scrollTo(0, 0) : onNavigate(target),
+      }, overviewIcon(icon, 20), label)));
   }
 
   function Home(props) {
     const { state, progress, onNewTrip, onEditTrip, onNavigate } = props;
-    const [discover, setDiscover] = useState(false);
-    const nav = React.useRef(null);
-    function switchTab(value) {
-      setDiscover(value);
-      nav.current?.closest('main')?.scrollTo(0, 0);
-    }
     const { packed, planned } = progress;
     const ready = planned > 0 && packed === planned && state.listDone;
     return h(React.Fragment, null,
-      discover ? h(Discover, props) : h(React.Fragment, null,
         h('header', { className: 'overview-nav' },
           h('span', { className: 'brand' }, 'Packwell'),
           h('button', { type: 'button', onClick: onNewTrip }, '+  New trip')),
@@ -376,8 +348,7 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
         h(PackingStatus, { packed, planned, ready, listDone: state.listDone, onNavigate }),
         h(Preparation, { state, planned, packed, ready, onNavigate }),
         h(Weather, { state }),
-        h(History, { trips: state.history ?? [], onOpen: props.onOpen, returnTo: props.returnTo })),
-      h(TripNav, { nav, discover, setDiscover: switchTab, onNavigate, packing: state.listDone && planned }));
+        h(History, { trips: state.history ?? [], onOpen: props.onOpen, returnTo: props.returnTo }));
   }
 
   function OutfitRow({ outfit, onEdit, special }) {
@@ -433,7 +404,7 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
       }));
   }
 
-  function CatalogRow({ item, groupId, mode, onToggle, onEdit }) {
+  function CatalogRow({ item, groupId, mode, onToggle, onEdit, onQuantity }) {
     const [expanded, setExpanded] = useState(false);
     const manage = mode === 'manage';
     const readOnly = mode === 'history';
@@ -447,33 +418,46 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
         manage
           ? h('button', { type: 'button', className: 'itemname', onClick: () => onEdit(item.isKit ? 'kits' : groupId, item) }, item.name)
           : h('label', { className: 'itemname', htmlFor: id }, h('span', { className: 'pack-label' }, item.name),
-              item.quantity > 0 && h('span', { className: 'note' }, 'Quantity ' + item.quantity), item.note && h('span', { className: 'note' }, item.note)),
+              packing && item.quantity > 0 && h('span', { className: 'note' }, 'Quantity ' + item.quantity), item.note && h('span', { className: 'note' }, item.note)),
         item.isKit && item.contents?.length > 0 && h('button', { type: 'button', className: 'link', 'aria-expanded': expanded, 'aria-label': (expanded ? 'Hide' : 'View') + ' contents of ' + item.name, onClick: () => setExpanded(value => !value) }, expanded ? 'Hide items' : item.contents.length + ' items'),
-        !readOnly && item.isKit && h('button', { type: 'button', className: 'link', 'aria-label': 'Edit kit ' + item.name, onClick: () => onEdit('kits', item) }, 'Edit kit'),
+        mode === 'list' && item.pack && !item.isKit && h('label', { className: 'trip-qty' }, 'Qty',
+          h('input', { type: 'text', inputMode: 'numeric', 'aria-label': item.name + ' quantity',
+            value: item.quantity || '', placeholder: '1', onFocus: e => e.target.select(),
+            onChange: e => {
+              const value = e.target.value;
+              if (!value || (/^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)))) onQuantity(groupId, item, value);
+            } })),
+        manage && item.isKit && h('button', { type: 'button', className: 'link', 'aria-label': 'Edit kit ' + item.name, onClick: () => onEdit('kits', item) }, 'Edit kit'),
         manage && !item.isKit && h('button', { type: 'button', className: 'link', onClick: () => onEdit(groupId, item), 'aria-label': 'Edit ' + item.name }, 'Edit')),
       expanded && h('ul', { className: 'kit-list' }, item.contents.map((name, index) => h('li', { key: index }, name))));
   }
 
-  function ClayCatalog({ state, mode, progress, onToggle, onEditItem, onAddItem, onAddCategory, onAddKit, onReset, onRestore, onApplyBackup, onFinishList, onSwipe, onOutfitPacked, onNavigate }) {
-    const [query, setQuery] = useState('');
-    const [filter, setFilter] = useState(mode === 'pack' && progress.planned > progress.packed ? 'Remaining' : 'All');
+  function ClayCatalog({ state, mode, progress, onToggle, onEditItem, onAddItem, onAddCategory, onAddKit, onReset, onRestore, onApplyBackup, onFinishList, onSwipe, onOutfitPacked, onNavigate, onQuantity, visitItems, resume, backToList }) {
+    const [query, setQuery] = useState(resume?.query ?? '');
+    const [adding, setAdding] = useState(false);
+    const tools = React.useRef(null);
+    React.useLayoutEffect(() => {
+      if (resume && !backToList) tools.current.closest('main').scrollTop = resume.scroll;
+    }, []);
+    const [filter, setFilter] = useState(resume?.filter ?? (mode === 'pack' && progress.planned > progress.packed ? 'Remaining' : 'All'));
     const readOnly = mode === 'history';
-    const [collapsed, setCollapsed] = useState(() => new Set(readOnly || mode === 'list' ? ['outfit-pieces', ...model.catalogGroups(state).map(group => group.id)] : []));
+    const [collapsed, setCollapsed] = useState(() => (!backToList && resume?.collapsed) || new Set(readOnly || mode === 'list' ? ['outfit-pieces', ...model.catalogGroups(state).map(group => group.id)] : []));
     const manage = mode === 'manage';
     const packing = readOnly || mode === 'pack';
     const pieces = model.outfitChecklist(model.activeOutfits(state));
     const groups = model.catalogGroups(state);
     const search = query.trim().toLowerCase();
-    const filters = packing ? ['All', 'Remaining', 'Done'] : ['All', 'Selected'];
+    const filters = packing ? ['All', 'Remaining', 'Done'] : ['All', 'Selected', 'Not selected'];
     function visible(item) {
       if (packing && !item.pack) return false;
       if (filter === 'Remaining' && item.packed) return false;
       if (filter === 'Done' && !item.packed) return false;
+      if (filter === 'Not selected' && item.pack) return false;
       if (filter === 'Selected' && !item.pack) return false;
       return !search || [item.name, item.note, ...(item.contents ?? [])].filter(Boolean).join(' ').toLowerCase().includes(search);
     }
     const shown = groups.map(group => ({ ...group, all: group.items.filter(item => !packing || item.pack), items: group.items.filter(visible) })).filter(group => manage && !search && filter === 'All' || group.items.length);
-    const shownPieces = !manage ? pieces.filter(piece => (!search || piece.name.toLowerCase().includes(search)) && (filter !== 'Remaining' || !piece.packed) && (filter !== 'Done' || piece.packed)) : [];
+    const shownPieces = !manage && filter !== 'Not selected' ? pieces.filter(piece => (!search || piece.name.toLowerCase().includes(search)) && (filter !== 'Remaining' || !piece.packed) && (filter !== 'Done' || piece.packed)) : [];
     const counts = { All: progress.planned, Remaining: progress.planned - progress.packed, Done: progress.packed };
     const sectionIds = shown.map(group => group.id);
     if (shownPieces.length) sectionIds.push('outfit-pieces');
@@ -491,8 +475,8 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
         h('button', { type: 'button', className: 'collapse-btn', 'aria-expanded': !closed, onClick: toggle },
           h('svg', { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinejoin: 'round', strokeLinecap: 'round', 'aria-hidden': true },
             h('path', { d: art.category(name) })),
-          h('h2', null, name), !manage && h('span', null, status), overviewIcon('next', 15)),
-        manage && h(Button, { onClick: () => onAddItem(id) }, '+ Item'));
+          h('h2', null, name), h('span', null, manage ? entries.length : status), overviewIcon('next', 15)),
+        manage && h(Button, { onClick: () => onAddItem(id, query.trim()), 'aria-label': 'Add item to ' + name }, '+ Item'));
     }
     const selectors = h('div', { className: packing ? 'filters bag-filters' : 'filters', role: 'group', 'aria-label': 'Filter items' },
       filters.map(name => h('button', { type: 'button', key: name, className: filter === name ? 'on' : undefined,
@@ -517,18 +501,29 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
     }
     const airport = packing ? state.categories.flatMap(group => group.items.filter(item => item.wearToAirport).map(item => ({ groupId: group.id, item }))) : [];
     return h(React.Fragment, null,
-      readOnly ? h('p', { className: 'history-count' }, progress.packed + ' of ' + progress.planned + ' packed') : h(PageHeading, { title: packing ? 'Pack bag' : manage ? 'My items' : 'Packing list', description: packing ? null : manage ? 'Reusable items and kits.' : 'Select items for your trip.' },
-        packing ? h(Button, { onClick: () => { setLastChange(null); onReset(); } }, 'Reset checks') : !manage && h(Button, { primary: true, onClick: onFinishList }, 'Finish list')),
+      backToList && h(Button, { onClick: backToList }, '‹ Back to packing list'),
+      readOnly ? h('p', { className: 'history-count' }, progress.packed + ' of ' + progress.planned + ' packed') : h(PageHeading, { title: packing ? 'Pack bag' : manage ? 'My Items' : 'Packing list', description: packing ? null : manage ? 'Reusable items and kits.' : 'Select items for your trip.' },
+        packing ? h(Button, { onClick: () => { setLastChange(null); onReset(); } }, 'Reset checks') : manage ? h(Button, { primary: true, 'aria-expanded': adding, onClick: () => setAdding(!adding) }, adding ? 'Cancel' : '+ Add item') : h(Button, { primary: true, onClick: onFinishList }, 'Finish list')),
       packing && selectors,
-      manage && h('div', { className: 'manage-tools' },
-        h(Button, { onClick: onAddCategory }, '+ Category'), h(Button, { onClick: onAddKit }, '+ Kit'), h(Button, { onClick: onRestore }, 'Restore items')),
-      h('div', { className: packing ? 'list-tools pack-search' : 'list-tools' },
+      manage && adding && h('section', { className: 'glass category-picker' },
+        h('h2', null, 'Choose a category'),
+        state.categories.map(group => h(Button, { key: group.id, onClick: () => {
+          setAdding(false);
+          onAddItem(group.id, query.trim());
+        } }, group.name)),
+        h(Button, { onClick: onAddCategory }, '+ Category')),
+      manage && h('details', { className: 'library-actions' },
+        h('summary', null, 'Manage categories, kits & backups'),
+        h('div', { className: 'manage-tools' },
+          h(Button, { onClick: onAddCategory }, '+ Category'), h(Button, { onClick: onAddKit }, '+ Kit'), h(Button, { onClick: onRestore }, 'Restore items')),
+        h(Transfer, { state, onApply: onApplyBackup })),
+      h('div', { ref: tools, className: packing ? 'list-tools pack-search' : 'list-tools' },
         h('input', { type: 'search', className: 'search', placeholder: 'Search items', 'aria-label': 'Search items', value: query, onChange: event => { setQuery(event.target.value); setCollapsed(new Set()); } }),
         !packing && !manage && selectors,
         !packing && !manage && h('button', { type: 'button', className: 'link', onClick: onSwipe }, 'Swipe items')),
-      airport.length > 0 && h('section', { className: 'glass airport-items' }, h('h2', null, 'Wear to airport'), airport.map(({ groupId, item }) => readOnly ? h('p', { key: item.id }, item.name) : h('button', { type: 'button', className: 'link', key: item.id, onClick: () => onEditItem(groupId, item) }, item.name))),
+      airport.length > 0 && h('section', { className: 'glass airport-items' }, h('h2', null, 'Wear to airport'), airport.map(({ item }) => h('p', { key: item.id }, item.name))),
       sectionIds.length > 0 && h('div', { className: 'fold-bar' },
-        h('span', { role: 'status' }, readOnly ? 'Packing list' : packing ? (counts.Remaining ? counts.Remaining + ' left' : 'All packed') : counts.All + ' selected'),
+        h('span', { role: 'status' }, manage ? shown.reduce((sum, group) => sum + group.items.length, 0) + ' items' : readOnly ? 'Packing list' : packing ? (counts.Remaining ? counts.Remaining + ' left' : 'All packed') : counts.All + ' selected'),
         h('button', { type: 'button', className: 'link', onClick: () => setCollapsed(new Set(allClosed ? [] : sectionIds)) },
           allClosed ? 'Expand all' : 'Collapse all')),
       h('div', { className: 'glass check-grid' },
@@ -542,21 +537,26 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
           const closed = collapsed.has(group.id);
           return h('section', { className: 'group', key: group.id },
             heading(group.id, group.name, group.all),
-            !closed && group.items.map(item => h(CatalogRow, { key: item.id, item, groupId: group.id, mode, onToggle: toggleItem, onEdit: onEditItem })),
+            !closed && group.items.map(item => h(CatalogRow, { key: item.id, item, groupId: group.id, mode, onToggle: toggleItem, onEdit: onEditItem, onQuantity })),
             !closed && !group.items.length && h('p', { className: 'empty-state' }, 'Add your first item.'));
         })),
-      !shown.length && !shownPieces.length && h('p', { className: 'empty-state', role: 'status' }, search || filter === 'Selected' ? 'No matching items.' :
+      !shown.length && !shownPieces.length && (mode === 'list' ? h('div', { className: 'empty-state' },
+        filter !== 'All' ? h(Button, { onClick: () => setFilter('All') }, 'Search all items') :
+          h(React.Fragment, null, h('p', null, 'No items found. Add it to My Items first.'),
+            h(Button, { onClick: () => visitItems({ query, filter, collapsed, scroll: tools.current.closest('main').scrollTop }) }, 'Go to My Items'))) :
+        h('p', { className: 'empty-state', role: 'status' }, search ? 'No matching items.' :
         !counts.All && readOnly ? 'No packing list saved.' :
         !counts.All ? 'Select items in Packing list to start your checklist.' :
-        filter === 'Remaining' ? 'Nothing left to pack. All items are done.' : readOnly ? 'No items were marked packed.' : 'Nothing packed yet. Check items in Remaining to see them here.'),
+        filter === 'Remaining' ? 'Nothing left to pack. All items are done.' : readOnly ? 'No items were marked packed.' : 'Nothing packed yet. Check items in Remaining to see them here.')),
       changed && Boolean(changed.packed) === lastChange.packed && h('div', { className: 'undo' },
         h('span', { role: 'status' }, changed.name + (changed.packed ? ' packed' : ' unpacked')),
-        h('button', { type: 'button', className: 'link', onClick: undo }, 'Undo')),
-      manage && h('div', { className: 'glass transfer-section' }, h(Transfer, { state, onApply: onApplyBackup })));
+        h('button', { type: 'button', className: 'link', onClick: undo }, 'Undo')));
   }
 
   function ClaySurface(props) {
     const { state, mode, onNavigate } = props;
+    const savedList = React.useRef(null);
+    const [visiting, setVisiting] = useState(false);
     const [pastId, setPastId] = useState(null);
     const returnTo = React.useRef(null);
     useEffect(() => { returnTo.current = null; }, [pastId]);
@@ -565,8 +565,15 @@ globalThis.packwellClayUI = function makeClayUI(React, model, weather, outfitUI,
       returnTo.current = trip.id;
       setPastId(null);
     } });
-    return h(Shell, { key: mode, state, home: mode === 'home', onBack: () => onNavigate('home') },
-      mode === 'home' ? h(Home, { ...props, onOpen: setPastId, returnTo: returnTo.current }) : h(ClayCatalog, { key: mode, ...props }));
+    const library = mode === 'manage' || visiting;
+    const screen = library ? 'manage' : mode;
+    return h(Shell, { key: screen, state, home: screen === 'home', library, onBack: () => onNavigate('home') },
+      screen === 'home' ? h(Home, { ...props, onOpen: setPastId, returnTo: returnTo.current }) :
+        h(ClayCatalog, { ...props, mode: screen, resume: savedList.current,
+          visitItems: snapshot => { savedList.current = snapshot; setVisiting(true); },
+          backToList: visiting ? () => setVisiting(false) : null }),
+      (library || screen === 'home') && h(TripNav, { mode: screen, onNavigate }));
+
   }
 
   return { ClaySurface, ClayPlanner, TripForm, hasPartialForecast, pastTripState };
